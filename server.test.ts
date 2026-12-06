@@ -14,4 +14,11 @@ describe("Server Health Check", () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty("status", "ok");
   });
+
+  it("should register the item update route (requires auth, not 404)", async () => {
+    const res = await request(app)
+      .put("/api/portfolio/item/projects/123")
+      .send({ title: "x" });
+    expect(res.status).toBe(401);
+  });
 });

@@ -54,7 +54,7 @@ router.post(
 
 // PUT /api/portfolio/item/:section/:id (Update Item)
 router.put(
-  "item/:section/:id",
+  "/item/:section/:id",
   verifyToken,
   invalidatePortfolioCache,
   portfolioCtrl.updateSpecificSectionItem,
