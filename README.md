@@ -114,6 +114,21 @@ server/
   npm run format
   ```
 
+## 🚀 Deployment (Render)
+
+The API runs on [Render](https://render.com) as a web service that builds this repo's `Dockerfile`.
+
+- **CI** (`.github/workflows/ci.yml`) runs format, lint, type check, tests and `npm audit` on pull requests and on `development`.
+- **CD** (`.github/workflows/cd.yml`) runs on every push to `main`: it runs the same CI checks, then triggers a Render deploy through the service's deploy hook. If `RENDER_API_KEY` and `RENDER_SERVICE_ID` are set, it also waits for the deploy to go live and fails if it doesn't.
+
+One-time setup:
+
+1. In Render → service → **Settings → Build & Deploy**, set **Auto-Deploy** to **Off** (deploys come from the workflow).
+2. Add repository secrets: `RENDER_DEPLOY_HOOK_URL` (required), and optionally `RENDER_API_KEY` and `RENDER_SERVICE_ID`.
+3. Set the app's environment variables in Render (**Environment** tab): `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `NODE_ENV=production`, `REDIS_URL`, `RESEND_API_KEY`, `CLOUDINARY_*`, `TURNSTILE_SECRET_KEY`. Render sets `PORT` itself. Set the health check path to `/`.
+
+`docker-compose.yml` is for running the API and Redis locally.
+
 ## 📖 API Endpoints Overview
 
 | Method | Endpoint          | Description               | Auth        |
