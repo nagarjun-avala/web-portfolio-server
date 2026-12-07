@@ -24,8 +24,6 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-    volumes:
-      - ./uploads:/app/uploads
     ports:
       - "5000:5000"
     environment:
@@ -33,11 +31,15 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
       - CORS_ORIGINS=${CORS_ORIGINS}
-       - JWT_SECRET=${JWT_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
       - NODE_ENV=${NODE_ENV}
       - LOG_LEVEL=${LOG_LEVEL}
       - FORCE_COLOR=${FORCE_COLOR}
       - LOG_EMOJI=${LOG_EMOJI}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY}
       # Redis — point to the 'redis' service on Docker network
       - REDIS_URL=redis://redis:6379
     restart: always
