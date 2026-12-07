@@ -2,33 +2,44 @@ import { Request, Response } from "express";
 import { db } from "@/lib/db";
 import { sendContactEmail } from "@/lib/email";
 import logger from "@/utils/logger";
+import { contactSchema } from "@/utils/schemas";
+
+// Cloudflare's documented test secret: every token passes. Dev/test only.
+const TURNSTILE_TEST_SECRET = "1x0000000000000000000000000000000AA";
 
 const ContactController = {
   sendMessage: async (req: Request, res: Response) => {
     try {
+      const parsed = contactSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: parsed.error.issues[0]?.message ?? "Invalid input",
+        });
+      }
       const {
         name,
         email,
         message,
         "cf-turnstile-response": turnstileToken,
-      } = req.body;
+      } = parsed.data;
 
-      if (!name || !email || !message) {
-        return res
-          .status(400)
-          .json({ success: false, message: "All fields are required" });
-      }
-
-      if (!turnstileToken) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Captcha token is required" });
-      }
-
-      // Verify the token with Cloudflare
-      const RECAPTCHA_SECRET_KEY =
+      // Verify the captcha token with Cloudflare. In production a missing
+      // secret is a misconfiguration: fail closed instead of falling back to
+      // Cloudflare's always-pass test key.
+      const turnstileSecret =
         process.env.TURNSTILE_SECRET_KEY ||
-        "1x0000000000000000000000000000000AA"; // Dummy for testing
+        (process.env.NODE_ENV === "production"
+          ? undefined
+          : TURNSTILE_TEST_SECRET);
+      if (!turnstileSecret) {
+        logger.error("TURNSTILE_SECRET_KEY is not set; rejecting contact form");
+        return res.status(503).json({
+          success: false,
+          message: "Contact form is temporarily unavailable.",
+        });
+      }
+
       const verificationResponse = await fetch(
         "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         {
@@ -36,7 +47,11 @@ const ContactController = {
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
           },
-          body: `secret=${RECAPTCHA_SECRET_KEY}&response=${turnstileToken}`,
+          body: new URLSearchParams({
+            secret: turnstileSecret,
+            response: turnstileToken,
+            ...(req.ip ? { remoteip: req.ip } : {}),
+          }).toString(),
         },
       );
 

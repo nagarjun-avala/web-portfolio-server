@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
 import logger from "@/utils/logger";
+import { escapeHtml } from "@/utils/escapeHtml";
+
+const clampText = (value: unknown, fallback: string, max: number) =>
+  (typeof value === "string" ? value : fallback).slice(0, max);
 
 const OgController = {
   /**
@@ -8,12 +12,11 @@ const OgController = {
    */
   generateOg: async (req: Request, res: Response) => {
     try {
-      const {
-        title = "Portfolio",
-        description = "",
-        theme = "dark",
-        siteName = "nagarjun-avala.com",
-      } = req.body;
+      const body = req.body ?? {};
+      const title = clampText(body.title, "Portfolio", 120);
+      const description = clampText(body.description, "", 300);
+      const siteName = clampText(body.siteName, "nagarjun-avala.com", 60);
+      const theme = body.theme === "light" ? "light" : "dark";
 
       const width = 1200;
       const height = 630;
@@ -79,7 +82,7 @@ const OgController = {
                         ${titleLines
                           .map(
                             (line, i) =>
-                              `<tspan x="0" dy="${i === 0 ? 0 : 85}">${line}</tspan>`,
+                              `<tspan x="0" dy="${i === 0 ? 0 : 85}">${escapeHtml(line)}</tspan>`,
                           )
                           .join("")}
                     </text>
@@ -96,7 +99,7 @@ const OgController = {
                               line,
                               i, // Limit to 3 lines
                             ) =>
-                              `<tspan x="0" dy="${i === 0 ? 0 : 45}">${line}</tspan>`,
+                              `<tspan x="0" dy="${i === 0 ? 0 : 45}">${escapeHtml(line)}</tspan>`,
                           )
                           .join("")}
                     </text>
@@ -109,7 +112,7 @@ const OgController = {
                       font-weight="bold" 
                       font-size="24" 
                       fill="${accentColor}">
-                    ${siteName}
+                    ${escapeHtml(siteName)}
                 </text>
             </svg>
             `;
