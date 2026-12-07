@@ -5,6 +5,8 @@ on:
     branches: ["development", "main"]
   push:
     branches: ["development"]
+  # Lets the deploy workflow run these checks before deploying.
+  workflow_call:
 
 jobs:
   ci:
