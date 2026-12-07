@@ -16,7 +16,11 @@ export const createServer = () => {
   const app = express();
 
   // 1. Middleware
-  app.set("trust proxy", 1);
+  // Number of reverse proxies in front of the app. Must match the real
+  // deployment: if clients can reach the app directly, set TRUST_PROXY=0 so
+  // they cannot spoof X-Forwarded-For to dodge rate limits.
+  const trustProxy = Number.parseInt(process.env.TRUST_PROXY ?? "1", 10);
+  app.set("trust proxy", Number.isNaN(trustProxy) ? 1 : trustProxy);
 
   app.use(
     helmet({

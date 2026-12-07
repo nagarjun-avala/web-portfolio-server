@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { db } from "@/lib/db";
 import { slugify, ensureUniqueSlug } from "../utils/slugify";
 import { calculateReadingTime } from "../utils/readingTime";
-import logger from "@/utils/logger";
+import { sendServerError } from "@/utils/serverError";
 
 // Helper to dynamically select the Prisma delegate based on the section URL param
 const getPrismaDelegate = (section: string) => {
@@ -62,10 +62,7 @@ const PortfolioController = {
 
       res.json({ success: true, data: responseData });
     } catch (error) {
-      logger.error("Fetch Error:", {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      res.status(500).json({ success: false, message: "Server Error" });
+      sendServerError(res, error, "Fetch Error");
     }
   },
 
@@ -84,9 +81,7 @@ const PortfolioController = {
 
       res.json({ success: true, data: project });
     } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Get project error");
     }
   },
 
@@ -128,9 +123,7 @@ const PortfolioController = {
 
       res.json({ success: true, data: blog });
     } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Get blog error");
     }
   },
 
@@ -181,12 +174,7 @@ const PortfolioController = {
 
       res.json({ success: true, message: "Item added", data: newItem });
     } catch (error) {
-      logger.error("Create section error:", {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Create section error");
     }
   },
 
@@ -252,9 +240,7 @@ const PortfolioController = {
 
       res.json({ success: true, message: "Item updated", data: updatedItem });
     } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Update section item error");
     }
   },
 
@@ -277,9 +263,7 @@ const PortfolioController = {
 
       res.json({ success: true, message: "Item deleted" });
     } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Delete section item error");
     }
   },
 
@@ -304,9 +288,7 @@ const PortfolioController = {
         message: "Portfolio data deleted completely.",
       });
     } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Delete portfolio error");
     }
   },
 
@@ -452,9 +434,7 @@ const PortfolioController = {
 
       res.json({ success: true, message: "Profile updated", data: result });
     } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "Update profile error");
     }
   },
   /**
@@ -542,13 +522,7 @@ const PortfolioController = {
 
       res.json({ success: true, message: "Restoration complete." });
     } catch (error) {
-      logger.error("Restore error:", {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      res.status(500).json({
-        success: false,
-        message: "Restore Failed: " + (error as Error).message,
-      });
+      sendServerError(res, error, "Restore error", "Restore failed");
     }
   },
 };

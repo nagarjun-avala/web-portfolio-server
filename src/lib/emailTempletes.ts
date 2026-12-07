@@ -1,3 +1,5 @@
+import { escapeHtml } from "@/utils/escapeHtml";
+
 interface UserAcknowledgeProps {
   name: string;
   designation?: string;
@@ -95,10 +97,10 @@ export const UserAcknowledge = ({
                                 <tr>
                                     <td style="vertical-align: top;">
                                         <p style="margin: 0; font-size: 12px; font-weight: 700; color: #000000;">
-                                            ${name}
+                                            ${escapeHtml(name)}
                                         </p>
                                         <p style="margin: 5px 0 0 0; font-size: 12px; color: #666666;">
-                                            ${designation}
+                                            ${escapeHtml(designation)}
                                         </p>
                                     </td>
                                     <td align="right" style="vertical-align: top;">
@@ -166,7 +168,7 @@ export const AdminAcknowledge = ({
 <body style="margin: 0; padding: 0; background-color: #f1f5f9; color: #334155;">
 
     <div style="display: none; font-size: 1px; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
-        New lead: ${name} - ${subject}
+        New lead: ${escapeHtml(name)} - ${escapeHtml(subject)}
     </div>
 
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f1f5f9;">
@@ -216,12 +218,12 @@ export const AdminAcknowledge = ({
                                             <tr>
                                                 <td class="col-split" width="50%" valign="top" style="padding-right: 10px;">
                                                     <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8;">Name</p>
-                                                    <p style="margin: 0; font-size: 15px; font-weight: 600; color: #1e293b;">${name}</p>
+                                                    <p style="margin: 0; font-size: 15px; font-weight: 600; color: #1e293b;">${escapeHtml(name)}</p>
                                                 </td>
                                                 <td class="col-split" width="50%" valign="top">
                                                     <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8;">Email Address</p>
                                                     <p style="margin: 0; font-size: 15px; font-weight: 600; color: #4f46e5;">
-                                                        <a href="mailto:${email}" style="color: #4f46e5; text-decoration: none;">${email}</a>
+                                                        <a href="mailto:${escapeHtml(email)}" style="color: #4f46e5; text-decoration: none;">${escapeHtml(email)}</a>
                                                     </p>
                                                 </td>
                                             </tr>
@@ -231,7 +233,7 @@ export const AdminAcknowledge = ({
                                             ? `<!-- Row 2: Subject -->
                                         <div style="margin-bottom: 24px;">
                                             <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8;">Subject</p>
-                                            <p style="margin: 0; font-size: 15px; font-weight: 500; color: #1e293b;">${subject}</p>
+                                            <p style="margin: 0; font-size: 15px; font-weight: 500; color: #1e293b;">${escapeHtml(subject)}</p>
                                         </div>`
                                             : ""
                                         }
@@ -242,7 +244,7 @@ export const AdminAcknowledge = ({
                                         <!-- Row 3: IP Address (Conditional) -->
                                         <div style="margin-bottom: 24px;">
                                             <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8;">IP Address</p>
-                                            <p style="margin: 0; font-size: 15px; font-weight: 500; color: #1e293b;">${ip}</p>
+                                            <p style="margin: 0; font-size: 15px; font-weight: 500; color: #1e293b;">${escapeHtml(ip)}</p>
                                         </div>`
                                             : ""
                                         }
@@ -252,7 +254,7 @@ export const AdminAcknowledge = ({
                                             <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8;">Message Body</p>
                                             <div style="background-color: #ffffff; border: 1px solid #e2e8f0; padding: 16px; border-radius: 6px;">
                                                 <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #334155;">
-                                                    "${message}"
+                                                    "${escapeHtml(message)}"
                                                 </p>
                                             </div>
                                         </div>
@@ -269,7 +271,7 @@ export const AdminAcknowledge = ({
                              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                                 <tr>
                                     <td style="border-radius: 8px; background-color: #0f172a;">
-                                        <a href="mailto:${email}" style="background-color: #0f172a; border: 1px solid #0f172a; font-family: sans-serif; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; display: inline-block;">
+                                        <a href="mailto:${escapeHtml(email)}" style="background-color: #0f172a; border: 1px solid #0f172a; font-family: sans-serif; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; display: inline-block;">
                                             Reply via Email
                                         </a>
                                     </td>
