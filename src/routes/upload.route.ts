@@ -4,6 +4,7 @@ import { v2 as cloudinary, UploadApiOptions } from "cloudinary";
 import { Readable } from "stream";
 import logger from "@/utils/logger";
 import { verifyToken } from "@/middleware/auth";
+import { sendServerError } from "@/utils/serverError";
 
 const router = Router();
 
@@ -173,12 +174,12 @@ router.post("/", verifyToken, uploadSingle, async (req, res) => {
       publicId,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: (error as Error).message });
+    sendServerError(res, error, "File upload failed", "File upload failed");
   }
 });
 
 // ─── GET /api/upload - List files in the portfolio folder ────────────────────
-router.get("/", async (_req, res) => {
+router.get("/", verifyToken, async (_req, res) => {
   try {
     const [imageResult, videoResult, rawResult] = await Promise.all([
       cloudinary.api.resources({
@@ -226,7 +227,7 @@ router.get("/", async (_req, res) => {
 
     res.json({ success: true, files });
   } catch (error) {
-    res.status(500).json({ success: false, message: (error as Error).message });
+    sendServerError(res, error, "Failed to list files", "Failed to list files");
   }
 });
 
@@ -262,7 +263,12 @@ router.delete("/{*publicId}", verifyToken, async (req, res) => {
         .json({ success: false, message: "File could not be deleted" });
     }
   } catch (error) {
-    res.status(500).json({ success: false, message: (error as Error).message });
+    sendServerError(
+      res,
+      error,
+      "Failed to delete file",
+      "Failed to delete file",
+    );
   }
 });
 

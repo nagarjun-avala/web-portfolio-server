@@ -1,6 +1,37 @@
 import { Request, Response } from "express";
 import { db } from "@/lib/db";
-import logger from "@/utils/logger";
+import { Prisma } from "@prisma/client";
+import { sendServerError } from "@/utils/serverError";
+
+// Fields an admin may write via PATCH. Derived from the Prisma model so new
+// fields are picked up automatically; server-managed fields are excluded.
+const SERVER_MANAGED = new Set(["id", "createdAt", "updatedAt"]);
+const WRITABLE_SEO_FIELDS = new Set<string>(
+  Object.values(Prisma.SeoSettingsScalarFieldEnum).filter(
+    (field) => !SERVER_MANAGED.has(field),
+  ),
+);
+
+/** True if a value contains any object key starting with "$" (Mongo operator / extended JSON). */
+const hasOperatorKeys = (value: unknown): boolean => {
+  if (Array.isArray(value)) return value.some(hasOperatorKeys);
+  if (value && typeof value === "object") {
+    return Object.entries(value).some(
+      ([key, v]) => key.startsWith("$") || hasOperatorKeys(v),
+    );
+  }
+  return false;
+};
+
+/** Keep only known, writable SEO fields with operator-free values. */
+const pickSeoUpdate = (body: unknown): Record<string, unknown> => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return {};
+  return Object.fromEntries(
+    Object.entries(body).filter(
+      ([key, value]) => WRITABLE_SEO_FIELDS.has(key) && !hasOperatorKeys(value),
+    ),
+  );
+};
 
 const SeoController = {
   /**
@@ -55,12 +86,7 @@ const SeoController = {
 
       res.json({ success: true, data: settings });
     } catch (error) {
-      logger.error("SEO Settings Fetch Error", {
-        error: (error as Error).message,
-      });
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "SEO Settings Fetch Error");
     }
   },
 
@@ -70,7 +96,7 @@ const SeoController = {
    */
   updateSeoSettings: async (req: Request, res: Response) => {
     try {
-      const updateData = req.body;
+      const updateData = pickSeoUpdate(req.body);
 
       // Find existing settings
       const existingSettings = await db.seoSettings.findFirst();
@@ -120,12 +146,7 @@ const SeoController = {
         data: settings,
       });
     } catch (error) {
-      logger.error("SEO Settings Update Error", {
-        error: (error as Error).message,
-      });
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "SEO Settings Update Error");
     }
   },
 
@@ -246,12 +267,7 @@ const SeoController = {
         data: settings,
       });
     } catch (error) {
-      logger.error("SEO Settings Reset Error", {
-        error: (error as Error).message,
-      });
-      res
-        .status(500)
-        .json({ success: false, message: (error as Error).message });
+      sendServerError(res, error, "SEO Settings Reset Error");
     }
   },
 };

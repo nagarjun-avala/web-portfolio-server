@@ -38,3 +38,25 @@ export const deleteMessageSchema = z.object({
     id: z.string().min(1, "Message ID is required"),
   }),
 });
+
+export const contactSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(100, "Name is too long")
+    .regex(/^[^\r\n]*$/, "Name must be a single line"),
+  email: z
+    .string()
+    .trim()
+    .max(254, "Email is too long")
+    .email("Invalid email format"),
+  message: z
+    .string()
+    .trim()
+    .min(1, "Message is required")
+    .max(5000, "Message is too long"),
+  "cf-turnstile-response": z
+    .string({ error: "Captcha token is required" })
+    .min(1, "Captcha token is required"),
+});

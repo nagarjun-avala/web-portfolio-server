@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { getJwtSecret } from "@/utils/jwtSecret";
 
 export const verifyToken = (
   req: Request,
@@ -7,7 +8,7 @@ export const verifyToken = (
   next: NextFunction,
 ) => {
   const token =
-    req.cookies.token || req.headers["authorization"]?.split(" ")[1];
+    req.cookies?.token || req.headers["authorization"]?.split(" ")[1];
 
   if (!token) {
     return res
@@ -16,13 +17,13 @@ export const verifyToken = (
   }
 
   try {
-    const verified = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "secret_key_change_me",
-    ) as { id: string; [key: string]: unknown };
+    const verified = jwt.verify(token, getJwtSecret()) as {
+      id: string;
+      [key: string]: unknown;
+    };
     req.user = verified;
     next();
   } catch (_err) {
-    res.status(400).json({ message: "Invalid Token" });
+    res.status(401).json({ message: "Invalid Token" });
   }
 };

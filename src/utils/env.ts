@@ -31,6 +31,9 @@ const envSchema = z.object({
   LOG_THEME: z.enum(["dark", "light"]).optional().default("dark"),
   FORCE_COLOR: z.string().optional(),
 
+  // Reverse proxy hops in front of the app (0 = exposed directly)
+  TRUST_PROXY: z.string().regex(/^\d+$/).optional(),
+
   // Captcha
   TURNSTILE_SECRET_KEY: z.string().optional(),
 });
