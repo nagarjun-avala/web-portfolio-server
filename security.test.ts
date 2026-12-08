@@ -2,6 +2,7 @@ import request from "supertest";
 import { createServer } from "./src/app";
 import { disconnectRedis } from "./src/lib/redis";
 import { escapeHtml } from "./src/utils/escapeHtml";
+import jwt from "jsonwebtoken";
 
 describe("Security hardening", () => {
   const app = createServer();
@@ -22,7 +23,17 @@ describe("Security hardening", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns 401 (not 400) for an invalid token", async () => {
+  it("rejects an invalid contact email on profile update", async () => {
+    process.env.JWT_SECRET ??= "test-secret";
+    const token = jwt.sign({ id: "admin" }, process.env.JWT_SECRET);
+    const res = await request(app)
+      .patch("/api/portfolio")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ email: "not-an-email" });
+    expect(res.status).toBe(400);
+  });
+
+    it("returns 401 (not 400) for an invalid token", async () => {
     const res = await request(app)
       .get("/api/auth/me")
       .set("Authorization", "Bearer not-a-real-token");

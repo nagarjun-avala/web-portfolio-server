@@ -62,6 +62,11 @@ export const createServer = () => {
   app.use(requestLogger); // 👈 MUST be early
 
   // 2. Routes
+  // Health check under /api, so clients that only reach /api (such as the
+  // admin dashboard through its proxy) can check it too.
+  app.get("/api/health", (_req, res) =>
+    res.json({ status: "ok", timestamp: new Date() }),
+  );
   app.use("/api", routes);
   app.use("/api/auth", authRoutes); // Register auth routes
   app.use("/api/upload", uploadRoutes); // Register upload routes

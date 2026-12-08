@@ -32,8 +32,8 @@ export const login = async (req: Request, res: Response) => {
       sameSite: "lax",
     });
 
+    // The token lives only in the httpOnly cookie, out of reach of page scripts.
     res.json({
-      token,
       admin: { id: admin.id, name: admin.name, email: admin.email },
     });
   } catch (error) {

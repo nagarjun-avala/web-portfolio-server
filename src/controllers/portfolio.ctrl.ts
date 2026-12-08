@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import { slugify, ensureUniqueSlug } from "../utils/slugify";
 import { calculateReadingTime } from "../utils/readingTime";
 import { sendServerError } from "@/utils/serverError";
+import { z } from "zod";
+
+const emailSchema = z.string().trim().email();
 
 // Helper to dynamically select the Prisma delegate based on the section URL param
 const getPrismaDelegate = (section: string) => {
@@ -296,6 +299,17 @@ const PortfolioController = {
     try {
       const { hero, about, techStack, ...profileData } = req.body;
 
+      // The contact email can be changed, but only to a valid address.
+      if (profileData.email !== undefined) {
+        const parsed = emailSchema.safeParse(profileData.email);
+        if (!parsed.success) {
+          return res
+            .status(400)
+            .json({ success: false, message: "Invalid email address" });
+        }
+        profileData.email = parsed.data;
+      }
+
       // Check if profile exists
       const existingProfile = await db.profile.findFirst();
 
@@ -343,7 +357,6 @@ const PortfolioController = {
           _id: _id2,
           createdAt: _createdAt,
           updatedAt: _updatedAt,
-          email: _email,
           ...scalarProfileData
         } = profileData;
 
