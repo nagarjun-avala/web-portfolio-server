@@ -18,7 +18,7 @@ declare global {
 
 // Configuration for enterprise standards
 const SLOW_REQUEST_MS = 500;
-const SKIP_PATHS = ["/health", "/favicon.ico"];
+const SKIP_PATHS = ["/health", "/api/health", "/favicon.ico"];
 const SENSITIVE_FIELDS = [
   "password",
   "token",
