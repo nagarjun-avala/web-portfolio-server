@@ -15,6 +15,12 @@ describe("Server Health Check", () => {
     expect(res.body).toHaveProperty("status", "ok");
   });
 
+  it("serves a health check under /api", async () => {
+    const res = await request(app).get("/api/health");
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty("status", "ok");
+  });
+
   it("should register the item update route (requires auth, not 404)", async () => {
     const res = await request(app)
       .put("/api/portfolio/item/projects/123")
