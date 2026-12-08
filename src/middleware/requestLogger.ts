@@ -68,22 +68,6 @@ function isBotUA(ua: string = ""): boolean {
   return botRegex.test(ua);
 }
 
-const colors = {
-  reset: "\x1b[0m",
-  dim: "\x1b[2m",
-  green: "\x1b[32m",
-  yellow: "\x1b[33m",
-  red: "\x1b[31m",
-  cyan: "\x1b[36m",
-};
-
-function statusColor(code: number): string {
-  if (code >= 500) return colors.red;
-  if (code >= 400) return colors.yellow;
-  if (code >= 200) return colors.green;
-  return "";
-}
-
 /**
  * Enterprise Request Logger Middleware (TypeScript)
  */
@@ -145,11 +129,8 @@ export default function requestLogger(
     };
 
     // Construct readable message for Development
-    const color = statusColor(res.statusCode);
     const readableMsg =
-      `${colors.cyan}${req.method}${colors.reset} ${req.originalUrl} ` +
-      `${color}${res.statusCode}${colors.reset} ` +
-      `${colors.dim}${durationFixed}ms${colors.reset} ` +
+      `${req.method} ${req.originalUrl} ${res.statusCode} ${durationFixed}ms ` +
       `[${ua.browser.name || "?"} on ${ua.os.name || "?"}]` +
       (logMetadata.isBot ? " 🤖" : "");
 
