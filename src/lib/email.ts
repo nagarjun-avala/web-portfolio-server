@@ -46,14 +46,14 @@ export async function sendContactEmail({
   }
 
   try {
-    logger.info("Sending mail data", {
-      emailData: { name, email, message, ip },
-    });
+    // Log the event only: the visitor's name, address and message stay out of logs.
+    logger.info("Sending contact emails", { messageLength: message.length });
 
     // Send notification to the portfolio owner (Admin)
     await client.emails.send({
       from: "Admin <website@resend.dev>", // TODO: Update with your verified domain in production
-      to: "nagarjun.avala.official@gmail.com",
+      to:
+        process.env.CONTACT_NOTIFY_EMAIL || "nagarjun.avala.official@gmail.com",
       subject: `New Contact Form Message from ${name}`,
       html: AdminAcknowledge({ name, message, email, ip }),
     });

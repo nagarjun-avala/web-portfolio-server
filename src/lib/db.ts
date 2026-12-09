@@ -36,6 +36,32 @@ export const connectDB = async (): Promise<void> => {
 };
 
 /**
+ * Visitor logs expire after VISITOR_LOG_RETENTION_DAYS (default 180) so the
+ * collection doesn't grow forever. MongoDB removes old entries itself through
+ * a TTL on the existing createdAt index. Best effort: a failure is logged and
+ * startup continues.
+ */
+export const ensureVisitorLogRetention = async (): Promise<void> => {
+  if (!process.env.DATABASE_URL?.startsWith("mongodb")) return;
+  const days = Number.parseInt(
+    process.env.VISITOR_LOG_RETENTION_DAYS ?? "180",
+    10,
+  );
+  if (!Number.isFinite(days) || days <= 0) return;
+  try {
+    await prisma.$runCommandRaw({
+      collMod: "VisitorLog",
+      index: { keyPattern: { createdAt: 1 }, expireAfterSeconds: days * 86400 },
+    });
+    logger.info(`Visitor logs are kept for ${days} days`);
+  } catch (error) {
+    logger.warn("Could not set visitor log retention", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
  * 2. CONNECTION TERMINATION
  * Gracefully closes the database connection and logs the event.
  */

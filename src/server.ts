@@ -2,10 +2,15 @@ import "dotenv/config";
 import "@/utils/env"; // Validate env vars immediately after loading them
 import { createServer } from "@/app";
 import logger from "@/utils/logger";
-import { connectDB, disconnectDB } from "@/lib/db.js";
+import {
+  connectDB,
+  disconnectDB,
+  ensureVisitorLogRetention,
+} from "@/lib/db.js";
 
 async function main() {
   await connectDB();
+  void ensureVisitorLogRetention();
 
   const PORT = parseInt(process.env.PORT || "8080", 10);
   const app = createServer();

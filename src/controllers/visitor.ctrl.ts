@@ -33,19 +33,22 @@ export const logVisit = async (req: Request, res: Response): Promise<void> => {
 
   const bot = isBot(rawUA);
 
-  const page = (req.body?.page as string) || "/";
+  // Keep stored strings short: these come straight from the visitor.
+  const text = (value: unknown, max: number) =>
+    typeof value === "string" && value ? value.slice(0, max) : null;
+  const page = text(req.body?.page, 300) ?? "/";
   const referrer =
-    (req.body?.referrer as string) || req.headers["referer"] || null;
+    text(req.body?.referrer, 500) ?? text(req.headers["referer"], 500);
 
   await db.visitorLog.create({
     data: {
       ip: anonymizeIP(req.ip),
-      userAgent: rawUA || null,
+      userAgent: rawUA ? rawUA.slice(0, 500) : null,
       browser: ua.browser.name || null,
       os: ua.os.name || null,
       device: ua.device.type || "desktop",
       page,
-      referrer: referrer as string | null,
+      referrer,
       isBot: bot,
     },
   });
