@@ -1,7 +1,9 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer, { FileFilterCallback } from "multer";
 import { v2 as cloudinary, UploadApiOptions } from "cloudinary";
-import { Readable } from "stream";
+import { createReadStream } from "fs";
+import { unlink } from "fs/promises";
+import os from "os";
 import logger from "@/utils/logger";
 import { verifyToken } from "@/middleware/auth";
 import { sendServerError } from "@/utils/serverError";
@@ -15,9 +17,9 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// ─── Storage: memory (we stream the buffer directly to Cloudinary) ───────────
-// multer-storage-cloudinary only supports Cloudinary v1; we have v2, so we
-// use multer's built-in memory storage and pipe the buffer ourselves.
+// ─── Storage: temp file on disk, streamed to Cloudinary, then deleted ───────
+// Holding up to 100 MB per upload in memory can exhaust a small instance, so
+// multer writes to the OS temp dir and we stream the file from there.
 
 // ─── File filter ──────────────────────────────────────────────────────────────
 const fileFilter = (
@@ -52,14 +54,14 @@ const fileFilter = (
 };
 
 const upload = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({ destination: os.tmpdir() }),
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB (videos can be large)
   fileFilter,
 });
 
-// ─── Helper: upload buffer → Cloudinary ──────────────────────────────────────
+// ─── Helper: upload file → Cloudinary ────────────────────────────────────────
 function uploadToCloudinary(
-  buffer: Buffer,
+  filePath: string,
   options: UploadApiOptions,
 ): Promise<{ secure_url: string; public_id: string }> {
   return new Promise((resolve, reject) => {
@@ -67,7 +69,9 @@ function uploadToCloudinary(
       if (err || !result) return reject(err ?? new Error("Upload failed"));
       resolve({ secure_url: result.secure_url, public_id: result.public_id });
     });
-    Readable.from(buffer).pipe(stream);
+    const file = createReadStream(filePath);
+    file.on("error", reject);
+    file.pipe(stream);
   });
 }
 
@@ -138,7 +142,7 @@ router.post("/", verifyToken, uploadSingle, async (req, res) => {
           };
 
     const { secure_url: fileUrl, public_id: publicId } =
-      await uploadToCloudinary(req.file.buffer, uploadOptions);
+      await uploadToCloudinary(req.file.path, uploadOptions);
 
     // ── Delete old Cloudinary file if provided ──
     const oldUrl = req.body.oldUrl as string | undefined;
@@ -175,6 +179,9 @@ router.post("/", verifyToken, uploadSingle, async (req, res) => {
     });
   } catch (error) {
     sendServerError(res, error, "File upload failed", "File upload failed");
+  } finally {
+    // Always remove the temp file, whether or not the upload worked.
+    if (req.file?.path) await unlink(req.file.path).catch(() => {});
   }
 });
 

@@ -21,8 +21,11 @@ RUN npm pkg delete scripts.prepare && npm ci --omit=dev && npm cache clean --for
 # Install openssl for Prisma
 RUN apk add --no-cache openssl
 # Copy compiled output from builder
-COPY --from=builder /app/dist ./dist
+COPY --from=builder --chown=node:node /app/dist ./dist
 # Regenerate prisma client for production
 RUN npx prisma generate
-EXPOSE 5000
+# Run as the unprivileged user that ships with the Node image, not root
+USER node
+# Render sets PORT; the app defaults to 8080 without it
+EXPOSE 8080
 CMD ["npm", "start"]

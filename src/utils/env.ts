@@ -9,6 +9,8 @@ const envSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   RESEND_API_KEY: z.string().optional(),
+  // Where contact-form notifications are sent
+  CONTACT_NOTIFY_EMAIL: z.union([z.string().email(), z.literal("")]).optional(),
 
   // Redis
   REDIS_URL: z.string().optional().default("redis://localhost:6379"),
@@ -34,6 +36,9 @@ const envSchema = z.object({
   // Reverse proxy hops in front of the app (0 = exposed directly)
   TRUST_PROXY: z.string().regex(/^\d+$/).optional(),
 
+  // Days to keep visitor logs (MongoDB TTL); default 180
+  VISITOR_LOG_RETENTION_DAYS: z.string().regex(/^\d+$/).optional(),
+
   // Captcha
   TURNSTILE_SECRET_KEY: z.string().optional(),
 });
@@ -47,3 +52,12 @@ if (!env.success) {
 }
 
 export const ENV = env.data;
+
+// A short secret makes login tokens guessable. Warn rather than refuse to
+// start, so an existing deployment keeps running until the secret is rotated.
+if (ENV.JWT_SECRET.length < 32) {
+  // eslint-disable-next-line no-console
+  console.warn(
+    "⚠️ JWT_SECRET is shorter than 32 characters. Replace it with a long random value, e.g. `openssl rand -base64 48`.",
+  );
+}
