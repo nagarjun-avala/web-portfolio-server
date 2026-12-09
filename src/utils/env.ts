@@ -10,7 +10,7 @@ const envSchema = z.object({
     .default("development"),
   RESEND_API_KEY: z.string().optional(),
   // Where contact-form notifications are sent
-  CONTACT_NOTIFY_EMAIL: z.string().email().optional(),
+  CONTACT_NOTIFY_EMAIL: z.union([z.string().email(), z.literal("")]).optional(),
 
   // Redis
   REDIS_URL: z.string().optional().default("redis://localhost:6379"),
