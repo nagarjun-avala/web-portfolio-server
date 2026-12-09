@@ -1,14 +1,14 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { getJwtSecret } from "@/utils/jwtSecret";
+import { getRequestToken } from "@/utils/requestAuth";
 
 export const verifyToken = (
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
-  const token =
-    req.cookies?.token || req.headers["authorization"]?.split(" ")[1];
+  const token = getRequestToken(req);
 
   if (!token) {
     return res

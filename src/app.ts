@@ -43,9 +43,10 @@ export const createServer = () => {
     }),
   );
 
-  app.use(express.json());
+  // Room for long blog posts and full backups (the default is 100 KB).
+  app.use(express.json({ limit: "5mb" }));
   app.use(compression());
-  app.use(urlencoded({ extended: true }));
+  app.use(urlencoded({ extended: true, limit: "1mb" }));
 
   app.use(cookieParser()); // Add cookie parser
 

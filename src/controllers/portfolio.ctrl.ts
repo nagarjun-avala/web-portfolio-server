@@ -1,9 +1,13 @@
 import { Request, Response } from "express";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { slugify, ensureUniqueSlug } from "../utils/slugify";
 import { calculateReadingTime } from "../utils/readingTime";
 import { sendServerError } from "@/utils/serverError";
 import { z } from "zod";
+import { isAdminRequest } from "@/utils/requestAuth";
+import { isPublicItem, publicItems } from "@/utils/publicContent";
+import { pickWritable } from "@/utils/modelFields";
 
 const emailSchema = z.string().trim().email();
 
@@ -23,6 +27,15 @@ const getPrismaDelegate = (section: string) => {
     default:
       return null;
   }
+};
+
+/** Find a blog post by id, or by slug if the value isn't an id. */
+const findBlog = async (idOrSlug: string) => {
+  if (/^[a-f0-9]{24}$/i.test(idOrSlug)) {
+    const byId = await db.blog.findUnique({ where: { id: idOrSlug } });
+    if (byId) return byId;
+  }
+  return db.blog.findUnique({ where: { slug: idOrSlug } });
 };
 
 const PortfolioController = {
@@ -54,13 +67,15 @@ const PortfolioController = {
           .json({ success: false, message: "Profile not found" });
       }
 
+      // Visitors only see published, public items; the signed-in admin sees all.
+      const all = isAdminRequest(req);
       const responseData = {
         ...profile,
-        projects,
-        experience,
-        education,
-        certifications,
-        blogs,
+        projects: all ? projects : publicItems(projects),
+        experience: all ? experience : publicItems(experience),
+        education: all ? education : publicItems(education),
+        certifications: all ? certifications : publicItems(certifications),
+        blogs: all ? blogs : publicItems(blogs),
       };
 
       res.json({ success: true, data: responseData });
@@ -76,7 +91,7 @@ const PortfolioController = {
         where: { slug: String(slug) },
       });
 
-      if (!project) {
+      if (!project || (!isAdminRequest(req) && !isPublicItem(project))) {
         return res
           .status(404)
           .json({ success: false, message: "Project not found" });
@@ -90,43 +105,37 @@ const PortfolioController = {
 
   getBlogById: async (req: Request, res: Response) => {
     try {
-      const { id } = req.params;
-      const { incrementView } = req.query;
+      const blog = await findBlog(String(req.params.id));
 
-      // Try to find by ID first, then by slug
-      let blog = await db.blog
-        .findUnique({
-          where: { id: String(id) },
-        })
-        .catch(() => null);
-
-      if (!blog) {
-        // Try finding by slug
-        blog = await db.blog
-          .findUnique({
-            where: { slug: String(id) },
-          })
-          .catch(() => null);
-      }
-
-      if (!blog) {
+      if (!blog || (!isAdminRequest(req) && !isPublicItem(blog))) {
         return res
           .status(404)
           .json({ success: false, message: "Blog not found" });
       }
 
-      // Increment view count if requested (for frontend views)
-      if (incrementView === "true") {
-        await db.blog.update({
-          where: { id: blog.id },
-          data: { viewCount: { increment: 1 } },
-        });
-        blog.viewCount += 1;
-      }
-
       res.json({ success: true, data: blog });
     } catch (error) {
       sendServerError(res, error, "Get blog error");
+    }
+  },
+
+  /** POST /api/portfolio/blogs/:id/view — counts one view of a public post. */
+  recordBlogView: async (req: Request, res: Response) => {
+    try {
+      const blog = await findBlog(String(req.params.id));
+      if (!blog || !isPublicItem(blog)) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Blog not found" });
+      }
+      const updated = await db.blog.update({
+        where: { id: blog.id },
+        data: { viewCount: { increment: 1 } },
+        select: { viewCount: true },
+      });
+      res.json({ success: true, data: updated });
+    } catch (error) {
+      sendServerError(res, error, "Record blog view error");
     }
   },
 
@@ -451,106 +460,125 @@ const PortfolioController = {
     }
   },
   /**
-   * Restore Portfolio from Backup JSON
-   * Wipes DB and repopulates
+   * POST /api/portfolio/restore — replace all content with a backup.
+   *
+   * Only fields the database knows are kept, so extra keys in a backup file
+   * (such as the admin's own `meta`) can't make the restore fail halfway. The
+   * delete and re-create run in one transaction: if anything fails, nothing
+   * changes. Messages and SEO settings are only replaced when the backup
+   * contains them.
    */
   restorePortfolio: async (req: Request, res: Response) => {
     try {
       const data = req.body;
-      if (!data || !data.email) {
+      const email = emailSchema.safeParse(data?.email);
+      if (!data || typeof data !== "object" || !email.success) {
         return res.status(400).json({
           success: false,
-          message: "Invalid backup data. Email required.",
+          message: "Invalid backup data: a valid email is required.",
         });
       }
 
-      // 1. Delete Everything
-      await db.$transaction([
-        db.profile.deleteMany(),
-        db.hero.deleteMany(),
-        db.about.deleteMany(),
-        db.techStackItem.deleteMany(),
-        db.project.deleteMany(),
-        db.experience.deleteMany(),
-        db.education.deleteMany(),
-        db.certification.deleteMany(),
-        db.blog.deleteMany(),
-        db.message.deleteMany(), // Optional: Wipe messages too? Yes for full restore.
-      ]);
+      const list = (value: unknown, model: string) =>
+        Array.isArray(value)
+          ? value.map((item) => pickWritable(model, item))
+          : [];
 
-      // 2. Re-create Profile & Related (Hero, About, TechStack)
-      // Note: We strip IDs to let DB generate new ones to avoid collisions if strict
-      // BUT for restore, we usually assume fresh DB. Let's just create new IDs.
+      const profile = { ...pickWritable("Profile", data), email: email.data };
+      const hero = data.hero ? pickWritable("Hero", data.hero) : null;
+      const about = data.about ? pickWritable("About", data.about) : null;
+      const techStack = list(data.techStack, "TechStackItem");
+      const collections = {
+        projects: list(data.projects, "Project"),
+        experience: list(data.experience, "Experience"),
+        education: list(data.education, "Education"),
+        certifications: list(data.certifications, "Certification"),
+        blogs: list(data.blogs, "Blog"),
+      };
+      const messages = Array.isArray(data.messages)
+        ? list(data.messages, "Message")
+        : null;
+      const seoSettings =
+        data.seoSettings && typeof data.seoSettings === "object"
+          ? pickWritable("SeoSettings", data.seoSettings)
+          : null;
 
-      const {
-        id: _id1,
-        _id: _id2,
-        createdAt: _createdAt,
-        updatedAt: _updatedAt,
-        hero,
-        about,
-        techStack,
-        projects,
-        experience,
-        education,
-        certifications,
-        blogs,
-        messages,
-        ...profileFields
-      } = data;
+      await db.$transaction(
+        async (tx) => {
+          await tx.techStackItem.deleteMany();
+          await tx.hero.deleteMany();
+          await tx.about.deleteMany();
+          await tx.profile.deleteMany();
+          await tx.project.deleteMany();
+          await tx.experience.deleteMany();
+          await tx.education.deleteMany();
+          await tx.certification.deleteMany();
+          await tx.blog.deleteMany();
 
-      const _newProfile = await db.profile.create({
-        data: {
-          ...profileFields,
-          hero: hero ? { create: { ...removeMeta(hero) } } : undefined,
-          about: about ? { create: { ...removeMeta(about) } } : undefined,
-          techStack: techStack
-            ? {
-                create: techStack.map((t: Record<string, unknown>) =>
-                  removeMeta(t),
-                ),
-              }
-            : undefined,
+          await tx.profile.create({
+            data: {
+              ...(profile as Prisma.ProfileCreateInput),
+              hero: hero
+                ? { create: hero as Prisma.HeroCreateWithoutProfileInput }
+                : undefined,
+              about: about
+                ? { create: about as Prisma.AboutCreateWithoutProfileInput }
+                : undefined,
+              techStack: techStack.length
+                ? {
+                    create:
+                      techStack as Prisma.TechStackItemCreateWithoutProfileInput[],
+                  }
+                : undefined,
+            },
+          });
+
+          const { projects, experience, education, certifications, blogs } =
+            collections;
+          if (projects.length)
+            await tx.project.createMany({
+              data: projects as Prisma.ProjectCreateManyInput[],
+            });
+          if (experience.length)
+            await tx.experience.createMany({
+              data: experience as Prisma.ExperienceCreateManyInput[],
+            });
+          if (education.length)
+            await tx.education.createMany({
+              data: education as Prisma.EducationCreateManyInput[],
+            });
+          if (certifications.length)
+            await tx.certification.createMany({
+              data: certifications as Prisma.CertificationCreateManyInput[],
+            });
+          if (blogs.length)
+            await tx.blog.createMany({
+              data: blogs as Prisma.BlogCreateManyInput[],
+            });
+
+          if (messages) {
+            await tx.message.deleteMany();
+            if (messages.length)
+              await tx.message.createMany({
+                data: messages as Prisma.MessageCreateManyInput[],
+              });
+          }
+
+          if (seoSettings) {
+            await tx.seoSettings.deleteMany();
+            await tx.seoSettings.create({
+              data: seoSettings as Prisma.SeoSettingsCreateInput,
+            });
+          }
         },
-      });
-
-      // 3. Re-create Independent Collections
-      // We can use createMany for these
-      if (projects?.length)
-        await db.project.createMany({ data: projects.map(removeMeta) });
-      if (experience?.length)
-        await db.experience.createMany({ data: experience.map(removeMeta) });
-      if (education?.length)
-        await db.education.createMany({ data: education.map(removeMeta) });
-      if (certifications?.length)
-        await db.certification.createMany({
-          data: certifications.map(removeMeta),
-        });
-      if (blogs?.length)
-        await db.blog.createMany({ data: blogs.map(removeMeta) });
-
-      // Messages are optional in export, but if present:
-      if (messages?.length)
-        await db.message.createMany({ data: messages.map(removeMeta) });
+        { maxWait: 10_000, timeout: 60_000 },
+      );
 
       res.json({ success: true, message: "Restoration complete." });
     } catch (error) {
       sendServerError(res, error, "Restore error", "Restore failed");
     }
   },
-};
-
-// Helper: Remove DB specific meta fields to avoid insert errors
-const removeMeta = (obj: Record<string, unknown>): Record<string, unknown> => {
-  const {
-    id: _id,
-    _id: __id,
-    profileId: _pid,
-    createdAt: _ca,
-    updatedAt: _ua,
-    ...rest
-  } = obj;
-  return rest;
 };
 
 export default PortfolioController;

@@ -125,7 +125,7 @@ One-time setup:
 
 1. In Render → service → **Settings → Build & Deploy**, set **Auto-Deploy** to **Off** (deploys come from the workflow).
 2. Add repository secrets: `RENDER_DEPLOY_HOOK_URL` (required), and optionally `RENDER_API_KEY` and `RENDER_SERVICE_ID`.
-3. Set the app's environment variables in Render (**Environment** tab): `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `NODE_ENV=production`, `REDIS_URL`, `RESEND_API_KEY`, `CLOUDINARY_*`, `TURNSTILE_SECRET_KEY`. Render sets `PORT` itself. Set the health check path to `/`.
+3. Set the app's environment variables in Render (**Environment** tab): `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `NODE_ENV=production`, `REDIS_URL`, `RESEND_API_KEY`, `CLOUDINARY_*`, `TURNSTILE_SECRET_KEY`, and optionally `CONTACT_NOTIFY_EMAIL` and `VISITOR_LOG_RETENTION_DAYS`. Use a long random `JWT_SECRET` (32+ characters). Render sets `PORT` itself. Set the health check path to `/`.
 
 `docker-compose.yml` is for running the API and Redis locally.
 

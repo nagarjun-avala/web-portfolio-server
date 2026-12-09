@@ -1,10 +1,14 @@
-import { Router, Request, Response, NextFunction } from "express";
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import portfolioCtrl from "@/controllers/portfolio.ctrl";
 import asyncHandler from "@/utils/asyncHandler";
 import { verifyToken } from "@/middleware/auth";
 const router = Router();
 
-import { redisCache, clearRedisCache } from "@/middleware/cacheMiddleware";
+import {
+  redisCache,
+  invalidateCacheAfterWrite,
+} from "@/middleware/cacheMiddleware";
 
 // GET /api/portfolio (Aggregated Response) — cached 5 min in Redis
 router.get("/", redisCache(300), asyncHandler(portfolioCtrl.getPortfolioData));
@@ -23,18 +27,23 @@ router.get(
   asyncHandler(portfolioCtrl.getBlogById),
 );
 
-// Helper for invalidating cache on any mutation
-const invalidatePortfolioCache = (
-  _req: Request,
-  _res: Response,
-  next: NextFunction,
-) => {
-  // Fire-and-forget: clear all /api/portfolio* cache keys in Redis
-  clearRedisCache().catch(() => {
-    /* already logged inside */
-  });
-  next();
-};
+// Clears every /api/portfolio* cache entry after a successful change
+const invalidatePortfolioCache = invalidateCacheAfterWrite();
+
+// POST /api/portfolio/blogs/:id/view — public, counts one view of a post.
+// Not cached; limited per IP so the counter can't be inflated cheaply.
+const viewLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests" },
+});
+router.post(
+  "/blogs/:id/view",
+  viewLimiter,
+  asyncHandler(portfolioCtrl.recordBlogView),
+);
 
 // PATCH /api/portfolio (Update Profile/Singleton)
 router.patch(
@@ -60,7 +69,6 @@ router.put(
   portfolioCtrl.updateSpecificSectionItem,
 );
 
-// DELETE /api/portfolio/item/:section/:id (Delete Item)
 // POST /api/portfolio/restore (Full Restore from Backup)
 router.post(
   "/restore",
@@ -69,6 +77,7 @@ router.post(
   portfolioCtrl.restorePortfolio,
 );
 
+// DELETE /api/portfolio/item/:section/:id (Delete Item)
 router.delete(
   "/item/:section/:id",
   verifyToken,

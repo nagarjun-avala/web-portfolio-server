@@ -33,7 +33,7 @@ describe("Security hardening", () => {
     expect(res.status).toBe(400);
   });
 
-    it("returns 401 (not 400) for an invalid token", async () => {
+  it("returns 401 (not 400) for an invalid token", async () => {
     const res = await request(app)
       .get("/api/auth/me")
       .set("Authorization", "Bearer not-a-real-token");

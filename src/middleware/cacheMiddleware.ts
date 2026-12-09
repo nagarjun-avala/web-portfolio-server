@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { logRedisUnavailable, redis } from "@/lib/redis";
 import logger from "@/utils/logger";
+import { isAdminRequest } from "@/utils/requestAuth";
 
 // ---------------------------------------------------------------------------
 // Redis-backed cache middleware
@@ -19,8 +20,10 @@ const DEFAULT_TTL = 300; // 5 minutes
 
 export function redisCache(ttl = DEFAULT_TTL) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    // Only cache GET requests
-    if (req.method !== "GET" || !redis) {
+    // Only cache GET requests. Admin requests see drafts, so they are never
+    // served from, or stored in, the shared public cache.
+    if (req.method !== "GET" || !redis || isAdminRequest(req)) {
+      res.setHeader("Cache-Control", "private, no-store");
       return next();
     }
 
@@ -86,6 +89,24 @@ export async function clearRedisCache(pattern = "cache:GET:/api/portfolio*") {
   } catch (err) {
     logRedisUnavailable("[Redis] Cache clear error:", err);
   }
+}
+
+// ---------------------------------------------------------------------------
+// invalidateCacheAfterWrite — middleware for mutating routes
+// Clears the cache once the write has finished and succeeded. Clearing before
+// the write lets a request in between cache the old data again.
+// ---------------------------------------------------------------------------
+export function invalidateCacheAfterWrite(pattern?: string) {
+  return (_req: Request, res: Response, next: NextFunction) => {
+    res.on("finish", () => {
+      if (res.statusCode < 400) {
+        clearRedisCache(pattern).catch(() => {
+          /* already logged inside */
+        });
+      }
+    });
+    next();
+  };
 }
 
 // Legacy in-memory clear shim — kept so existing route imports don't break
