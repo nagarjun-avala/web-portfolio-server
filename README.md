@@ -118,14 +118,13 @@ server/
 
 The API runs on [Render](https://render.com) as a web service that builds this repo's `Dockerfile`.
 
-- **CI** (`.github/workflows/ci.yml`) runs format, lint, type check, tests and `npm audit` on pull requests and on `development`.
-- **CD** (`.github/workflows/cd.yml`) runs on every push to `main`: it runs the same CI checks, then triggers a Render deploy through the service's deploy hook. If `RENDER_API_KEY` and `RENDER_SERVICE_ID` are set, it also waits for the deploy to go live and fails if it doesn't.
+- **CI** (`.github/workflows/ci.yml`) runs format, lint, type check, tests and `npm audit` on pull requests into `development` and `main`, and on pushes to `development`.
+- **Deploys** come from Render's **Auto-Deploy**: Render rebuilds and deploys whenever `main` changes. To deploy only commits whose checks passed, set Auto-Deploy to **After CI Checks Pass** in Render → service → **Settings → Build & Deploy**.
 
 One-time setup:
 
-1. In Render → service → **Settings → Build & Deploy**, set **Auto-Deploy** to **Off** (deploys come from the workflow).
-2. Add repository secrets: `RENDER_DEPLOY_HOOK_URL` (required), and optionally `RENDER_API_KEY` and `RENDER_SERVICE_ID`.
-3. Set the app's environment variables in Render (**Environment** tab): `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `NODE_ENV=production`, `REDIS_URL`, `RESEND_API_KEY`, `CLOUDINARY_*`, `TURNSTILE_SECRET_KEY`, and optionally `CONTACT_NOTIFY_EMAIL` and `VISITOR_LOG_RETENTION_DAYS`. Use a long random `JWT_SECRET` (32+ characters). Render sets `PORT` itself. Set the health check path to `/`.
+1. In Render → service → **Settings → Build & Deploy**, keep **Auto-Deploy** on, with `main` as the branch.
+2. Set the app's environment variables in Render (**Environment** tab): `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `NODE_ENV=production`, `REDIS_URL`, `RESEND_API_KEY`, `CLOUDINARY_*`, `TURNSTILE_SECRET_KEY`, and optionally `CONTACT_NOTIFY_EMAIL` and `VISITOR_LOG_RETENTION_DAYS`. Use a long random `JWT_SECRET` (32+ characters). Render sets `PORT` itself. Set the health check path to `/`.
 
 `docker-compose.yml` is for running the API and Redis locally.
 
