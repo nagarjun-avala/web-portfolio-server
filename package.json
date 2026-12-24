@@ -71,11 +71,26 @@
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.6",
     "tsc-alias": "^1.8.16",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.54.0"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "@jest/reporters": {
+      "glob": "^15.0.10"
+    },
+    "test-exclude": {
+      "glob": "^15.0.10",
+      "minimatch": "^11.0.22"
+    },
+    "jest-config": {
+      "glob": "^15.0.10"
+    },
+    "jest-runtime": {
+      "glob": "^15.0.10"
+    }
   }
 }
