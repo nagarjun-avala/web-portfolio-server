@@ -11,6 +11,7 @@ import authRoutes from "@/routes/auth.routes"; // Import auth routes
 import requestLogger from "@/middleware/requestLogger";
 import errorCapture from "@/middleware/errorCapture";
 import cookieParser from "cookie-parser";
+import { APP_COMMIT, APP_VERSION } from "@/utils/version";
 
 export const createServer = () => {
   const app = express();
@@ -65,17 +66,21 @@ export const createServer = () => {
   // 2. Routes
   // Health check under /api, so clients that only reach /api (such as the
   // admin dashboard through its proxy) can check it too.
-  app.get("/api/health", (_req, res) =>
-    res.json({ status: "ok", timestamp: new Date() }),
-  );
+  // It also reports the running version, which the admin shows in its footer.
+  const health = (_req: express.Request, res: express.Response) =>
+    res.json({
+      status: "ok",
+      version: APP_VERSION,
+      commit: APP_COMMIT,
+      timestamp: new Date(),
+    });
+  app.get("/api/health", health);
   app.use("/api", routes);
   app.use("/api/auth", authRoutes); // Register auth routes
   app.use("/api/upload", uploadRoutes); // Register upload routes
 
   // 3. Health Check
-  app.get("/", (_req, res) =>
-    res.json({ status: "ok", version: "1.0.0", timestamp: new Date() }),
-  );
+  app.get("/", health);
 
   // 4. Global Error Handler
   app.use(errorCapture);
