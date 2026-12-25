@@ -1,9 +1,7 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
-import { getJwtSecret } from "@/utils/jwtSecret";
-import { getRequestToken } from "@/utils/requestAuth";
+import { getRequestToken, verifyAdminToken } from "@/utils/requestAuth";
 
-export const verifyToken = (
+export const verifyToken = async (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -17,13 +15,11 @@ export const verifyToken = (
   }
 
   try {
-    const verified = jwt.verify(token, getJwtSecret()) as {
-      id: string;
-      [key: string]: unknown;
-    };
+    const verified = await verifyAdminToken(token);
+    if (!verified) return res.status(401).json({ message: "Invalid Token" });
     req.user = verified;
     next();
-  } catch (_err) {
-    res.status(401).json({ message: "Invalid Token" });
+  } catch (err) {
+    next(err);
   }
 };
