@@ -1,6 +1,11 @@
 import request from "supertest";
 import { createServer } from "./src/app";
 import { disconnectRedis } from "./src/lib/redis";
+import { readFileSync } from "fs";
+
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+  version: string;
+};
 
 describe("Server Health Check", () => {
   const app = createServer();
@@ -19,6 +24,7 @@ describe("Server Health Check", () => {
     const res = await request(app).get("/api/health");
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty("status", "ok");
+    expect(res.body).toHaveProperty("version", pkg.version);
   });
 
   it("should register the item update route (requires auth, not 404)", async () => {
