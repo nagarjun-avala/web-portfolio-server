@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { logRedisUnavailable, redis } from "@/lib/redis";
 import logger from "@/utils/logger";
-import { isAdminRequest } from "@/utils/requestAuth";
+import { hasSignedAdminToken } from "@/utils/requestAuth";
 
 // ---------------------------------------------------------------------------
 // Redis-backed cache middleware
@@ -22,7 +22,7 @@ export function redisCache(ttl = DEFAULT_TTL) {
   return async (req: Request, res: Response, next: NextFunction) => {
     // Only cache GET requests. Admin requests see drafts, so they are never
     // served from, or stored in, the shared public cache.
-    if (req.method !== "GET" || !redis || isAdminRequest(req)) {
+    if (req.method !== "GET" || !redis || hasSignedAdminToken(req)) {
       res.setHeader("Cache-Control", "private, no-store");
       return next();
     }

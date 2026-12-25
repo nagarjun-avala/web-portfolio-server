@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import { Prisma } from "@prisma/client";
 import request from "supertest";
 import jwt from "jsonwebtoken";
@@ -6,6 +7,7 @@ import { disconnectRedis } from "./src/lib/redis";
 import { isPublicItem, publicItems } from "./src/utils/publicContent";
 import { pickWritable, writableFields } from "./src/utils/modelFields";
 import { sendServerError } from "./src/utils/serverError";
+import { db } from "./src/lib/db";
 
 describe("public content filter", () => {
   it("hides drafts, private items and future scheduled posts", () => {
@@ -116,7 +118,14 @@ describe("restore validation", () => {
     await disconnectRedis();
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   it("rejects a backup without a valid email before touching data", async () => {
+    // The token is checked against the admin record; stand it in.
+    jest
+      .spyOn(db.admin, "findUnique")
+      .mockImplementation((() =>
+        Promise.resolve({ passwordChangedAt: null })) as never);
     process.env.JWT_SECRET ??= "test-secret";
     const token = jwt.sign({ id: "admin" }, process.env.JWT_SECRET);
     const res = await request(app)

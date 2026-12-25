@@ -45,12 +45,10 @@ const SeoController = {
       // If no settings exist, create default settings using raw MongoDB to avoid transaction
       if (!settings) {
         // Use raw MongoDB insert to bypass Prisma transactions
+        // Only switches and choices get starting values. Text (titles,
+        // names, descriptions) starts empty, so nothing made up reaches the
+        // public site before it's filled in from the admin.
         const defaultData = {
-          siteName: "Portfolio",
-          defaultMetaTitle: "Welcome to My Portfolio",
-          defaultMetaDescription: "A showcase of my work and expertise",
-          authorName: "Portfolio Owner",
-          canonicalUrlBase: "https://example.com",
           ogType: "website",
           twitterCardType: "SUMMARY_LARGE_IMAGE",
           enablePersonSchema: true,
@@ -167,13 +165,13 @@ const SeoController = {
       // Reset to default values
       const defaultSettings = {
         // Meta Information
-        defaultMetaTitle: "Welcome to My Portfolio",
-        metaTitleTemplate: "{Page Title} | {Site Name}",
-        defaultMetaDescription: "A showcase of my work and expertise",
-        siteName: "Portfolio",
+        defaultMetaTitle: null,
+        metaTitleTemplate: null,
+        defaultMetaDescription: null,
+        siteName: null,
         defaultKeywords: [],
-        authorName: "Portfolio Owner",
-        canonicalUrlBase: "https://example.com",
+        authorName: null,
+        canonicalUrlBase: null,
 
         // Social Media
         ogImageDefault: null,
