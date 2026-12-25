@@ -68,7 +68,7 @@ const PortfolioController = {
       }
 
       // Visitors only see published, public items; the signed-in admin sees all.
-      const all = isAdminRequest(req);
+      const all = await isAdminRequest(req);
       const responseData = {
         ...profile,
         projects: all ? projects : publicItems(projects),
@@ -91,7 +91,10 @@ const PortfolioController = {
         where: { slug: String(slug) },
       });
 
-      if (!project || (!isAdminRequest(req) && !isPublicItem(project))) {
+      if (
+        !project ||
+        (!isPublicItem(project) && !(await isAdminRequest(req)))
+      ) {
         return res
           .status(404)
           .json({ success: false, message: "Project not found" });
@@ -107,7 +110,7 @@ const PortfolioController = {
     try {
       const blog = await findBlog(String(req.params.id));
 
-      if (!blog || (!isAdminRequest(req) && !isPublicItem(blog))) {
+      if (!blog || (!isPublicItem(blog) && !(await isAdminRequest(req)))) {
         return res
           .status(404)
           .json({ success: false, message: "Blog not found" });

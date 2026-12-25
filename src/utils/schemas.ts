@@ -7,6 +7,21 @@ export const loginSchema = z.object({
   }),
 });
 
+export const changePasswordSchema = z.object({
+  body: z
+    .object({
+      currentPassword: z.string().min(1, "Enter your current password"),
+      newPassword: z
+        .string()
+        .min(10, "Use at least 10 characters")
+        .max(128, "Use at most 128 characters"),
+    })
+    .refine((b) => b.newPassword !== b.currentPassword, {
+      message: "The new password must be different",
+      path: ["newPassword"],
+    }),
+});
+
 export const updateMessageStatusSchema = z.object({
   params: z.object({
     id: z.string().min(1, "Message ID is required"),

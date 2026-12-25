@@ -1,8 +1,11 @@
+import { jest } from "@jest/globals";
 import request from "supertest";
 import { createServer } from "./src/app";
 import { disconnectRedis } from "./src/lib/redis";
 import { escapeHtml } from "./src/utils/escapeHtml";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
+import { db } from "./src/lib/db";
 
 describe("Security hardening", () => {
   const app = createServer();
@@ -23,9 +26,114 @@ describe("Security hardening", () => {
     expect(res.status).toBe(401);
   });
 
+  // Tokens are checked against the admin record; stand it in for the database.
+  const ADMIN_ID = "65f000000000000000000001";
+  let adminRecord: {
+    id: string;
+    email: string;
+    name: string;
+    password: string;
+    passwordChangedAt: Date | null;
+  } | null;
+
+  beforeEach(() => {
+    adminRecord = {
+      id: ADMIN_ID,
+      email: "a@test.co",
+      name: "Admin",
+      password: bcrypt.hashSync("old-password-1", 4),
+      passwordChangedAt: null,
+    };
+    jest
+      .spyOn(db.admin, "findUnique")
+      .mockImplementation((() => Promise.resolve(adminRecord)) as never);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  const tokenFor = (iat?: number) => {
+    process.env.JWT_SECRET ??= "test-secret";
+    return jwt.sign(
+      { id: ADMIN_ID, ...(iat ? { iat } : {}) },
+      process.env.JWT_SECRET,
+    );
+  };
+
+  describe("password change", () => {
+    it("requires auth", async () => {
+      const res = await request(app)
+        .patch("/api/auth/password")
+        .send({ currentPassword: "x", newPassword: "new-password-1" });
+      expect(res.status).toBe(401);
+    });
+
+    it("rejects a short new password", async () => {
+      const res = await request(app)
+        .patch("/api/auth/password")
+        .set("Authorization", `Bearer ${tokenFor()}`)
+        .send({ currentPassword: "old-password-1", newPassword: "short" });
+      expect(res.status).toBe(400);
+    });
+
+    it("rejects a wrong current password without saving", async () => {
+      const update = jest.spyOn(db.admin, "update");
+      const res = await request(app)
+        .patch("/api/auth/password")
+        .set("Authorization", `Bearer ${tokenFor()}`)
+        .send({ currentPassword: "wrong-pass", newPassword: "new-password-1" });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/current password/i);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("saves a hash of the new password and issues a fresh cookie", async () => {
+      const update = jest
+        .spyOn(db.admin, "update")
+        .mockImplementation((() => Promise.resolve({})) as never);
+      const res = await request(app)
+        .patch("/api/auth/password")
+        .set("Authorization", `Bearer ${tokenFor()}`)
+        .send({
+          currentPassword: "old-password-1",
+          newPassword: "new-password-1",
+        });
+      expect(res.status).toBe(200);
+      const data = (
+        update.mock.calls[0][0] as unknown as {
+          data: { password: string; passwordChangedAt: Date };
+        }
+      ).data;
+      expect(await bcrypt.compare("new-password-1", data.password)).toBe(true);
+      expect(data.passwordChangedAt).toBeInstanceOf(Date);
+      expect(String(res.headers["set-cookie"])).toMatch(/token=.*HttpOnly/);
+    });
+
+    it("rejects tokens issued before the password changed", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      adminRecord!.passwordChangedAt = new Date(now * 1000);
+      const old = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${tokenFor(now - 60)}`);
+      expect(old.status).toBe(401);
+      const fresh = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${tokenFor(now)}`);
+      expect(fresh.status).toBe(200);
+      expect(fresh.body.password).toBeUndefined();
+    });
+
+    it("rejects tokens for a deleted admin", async () => {
+      adminRecord = null;
+      const res = await request(app)
+        .get("/api/upload")
+        .set("Authorization", `Bearer ${tokenFor()}`);
+      expect(res.status).toBe(401);
+    });
+  });
+
   it("rejects an invalid contact email on profile update", async () => {
     process.env.JWT_SECRET ??= "test-secret";
-    const token = jwt.sign({ id: "admin" }, process.env.JWT_SECRET);
+    const token = tokenFor();
     const res = await request(app)
       .patch("/api/portfolio")
       .set("Authorization", `Bearer ${token}`)
