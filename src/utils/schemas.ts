@@ -94,3 +94,59 @@ export const contactSchema = z.object({
     .string({ error: "Captcha token is required" })
     .min(1, "Captcha token is required"),
 });
+
+const requiredText = (what: string, max: number) =>
+  z
+    .string({ error: `${what} is required` })
+    .trim()
+    .min(1, `${what} is required`)
+    .max(max, `${what} is too long (${max} characters at most)`);
+
+/** Empty text is stored as null, like the other optional fields. */
+const optionalText = (what: string, max: number) =>
+  z
+    .string({ error: `${what} must be text` })
+    .trim()
+    .max(max, `${what} is too long (${max} characters at most)`)
+    .nullish()
+    .transform((v) => v || null);
+
+/** The /uses page. Lists may be left out; anything not listed here is dropped. */
+export const usesPageContent = z.object(
+  {
+    intro: optionalText("The intro", 1000),
+    specs: z
+      .array(
+        z.object({
+          label: requiredText("A system detail's label", 40),
+          value: requiredText("A system detail's value", 200),
+        }),
+        { error: "System details must be a list" },
+      )
+      .max(30, "Use at most 30 system details")
+      .default([]),
+    groups: z
+      .array(
+        z.object({
+          title: requiredText("A group's title", 100),
+          path: optionalText("A group's path", 100),
+          items: z
+            .array(
+              z.object({
+                name: requiredText("An item's name", 150),
+                description: optionalText("An item's description", 500),
+              }),
+              { error: "A group's items must be a list" },
+            )
+            .max(100, "Use at most 100 items in a group")
+            .default([]),
+        }),
+        { error: "Groups must be a list" },
+      )
+      .max(50, "Use at most 50 groups")
+      .default([]),
+  },
+  { error: "Invalid uses page" },
+);
+
+export type UsesPageContent = z.infer<typeof usesPageContent>;

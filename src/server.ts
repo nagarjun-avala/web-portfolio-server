@@ -7,10 +7,12 @@ import {
   disconnectDB,
   ensureVisitorLogRetention,
 } from "@/lib/db.js";
+import { importOriginalUsesPage } from "@/lib/usesPage";
 
 async function main() {
   await connectDB();
   void ensureVisitorLogRetention();
+  await importOriginalUsesPage();
 
   const PORT = parseInt(process.env.PORT || "8080", 10);
   const app = createServer();
