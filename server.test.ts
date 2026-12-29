@@ -27,6 +27,12 @@ describe("Server Health Check", () => {
     expect(res.body).toHaveProperty("version", pkg.version);
   });
 
+  it("has a changelog entry for the current version", () => {
+    const changelog = readFileSync("CHANGELOG.md", "utf8");
+    const newest = /^## (\d+\.\d+\.\d+) /m.exec(changelog)?.[1];
+    expect(newest).toBe(pkg.version);
+  });
+
   it("should register the item update route (requires auth, not 404)", async () => {
     const res = await request(app)
       .put("/api/portfolio/item/projects/123")

@@ -1,0 +1,56 @@
+# Changelog
+
+What changed in the portfolio API, newest first. The running version is reported by `GET /api/health` and shown in the admin's footer.
+
+Version numbers follow [semantic versioning](https://semver.org):
+
+- **Major** (2.0.0): the site or the admin must change to keep working with the API.
+- **Minor** (1.1.0): something new, and existing clients keep working.
+- **Patch** (1.0.1): a fix, with nothing new.
+
+## How to update this file
+
+Every pull request that changes how the app behaves raises the version and adds an entry here:
+
+1. Run `npm version minor --no-git-tag-version` (or `patch`, or `major`). It updates `package.json` and `package-lock.json`.
+2. Add an entry at the top of the list below, with the same version number.
+
+If `development` already has a version that is not on `main` yet, add to that entry instead, and raise the number only if your change needs a bigger step.
+
+## 1.0.0 (2026-12-29)
+
+The first numbered release. It has the same features as the API that was already live. Everything below shipped as 0.1.0, so it is listed by release date.
+
+### Released 2026-12-29
+
+- Added the `/uses` page: the API stores it and the admin can edit it.
+- Added two-step sign-in with an authenticator app and recovery codes.
+- Added a weekly encrypted database backup.
+- Login and the contact form now have separate rate limits, so contact messages can't lock the admin out.
+- Request logs no longer include password-change fields or sign-in codes.
+
+### Released 2026-12-25
+
+- Added password change for the admin. It signs out every other session.
+- Added location and languages to the About section.
+- The health check reports the API's version and deployed commit.
+- New SEO settings start empty instead of with placeholder text.
+
+### Released 2026-12-09 and 2026-12-10
+
+- Restoring a backup is all or nothing: a failed restore changes nothing.
+- Drafts, private items and scheduled posts are hidden from the public site.
+- Duplicate, missing and invalid data return clear errors instead of a server error.
+- Added a blog view counter endpoint.
+- Visitor logs expire after 180 days by default.
+
+### Released 2026-12-07 and 2026-12-08
+
+- Tightened sign-in, the contact form, uploads, share images and SEO settings.
+- The login token is only set as an httpOnly cookie and is no longer in the response.
+- Fixed the route that updates a single item.
+- The contact email can be changed from the admin.
+
+### Before December 2026
+
+Built the API: Express and TypeScript with Prisma on MongoDB, Cloudinary uploads, Redis caching, visitor tracking and automated checks. See the git history for details.
