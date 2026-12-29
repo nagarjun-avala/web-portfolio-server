@@ -128,6 +128,10 @@ One-time setup:
 
 `docker-compose.yml` is for running the API and Redis locally.
 
+## 💾 Backups
+
+A scheduled workflow takes an encrypted backup of the whole database every week and keeps it for 90 days. It needs two repository secrets, `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`. Setup and restore steps are in [docs/BACKUPS.md](docs/BACKUPS.md).
+
 ## 📖 API Endpoints Overview
 
 | Method | Endpoint          | Description               | Auth        |
