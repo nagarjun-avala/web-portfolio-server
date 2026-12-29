@@ -148,6 +148,10 @@ The admin can require a code from an authenticator app at sign-in. How it works,
 | `*`    | `/api/auth/2fa/*`     | Set up two-step sign-in   | JWT         |
 | `GET`  | `/api/admin/*`        | Protected admin routes    | JWT/API Key |
 
+## 🏷️ Versions
+
+Version numbers and what changed in each release are in [CHANGELOG.md](CHANGELOG.md), which also says when to raise the version.
+
 ## 🤝 Contributing
 
 1. Fork the repository
