@@ -3,6 +3,8 @@ import rateLimit from "express-rate-limit";
 import portfolioCtrl from "@/controllers/portfolio.ctrl";
 import asyncHandler from "@/utils/asyncHandler";
 import { verifyToken } from "@/middleware/auth";
+import { validateBody } from "@/middleware/validate";
+import { usesPageContent } from "@/utils/schemas";
 const router = Router();
 
 import {
@@ -51,6 +53,15 @@ router.patch(
   verifyToken,
   invalidatePortfolioCache,
   portfolioCtrl.updatePatch,
+);
+
+// PUT /api/portfolio/uses (Replace the /uses page)
+router.put(
+  "/uses",
+  verifyToken,
+  validateBody(usesPageContent),
+  invalidatePortfolioCache,
+  portfolioCtrl.updateUses,
 );
 
 // POST /api/portfolio/item/:section (Create Item)

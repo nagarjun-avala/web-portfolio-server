@@ -138,14 +138,15 @@ The admin can require a code from an authenticator app at sign-in. How it works,
 
 ## 📖 API Endpoints Overview
 
-| Method | Endpoint          | Description               | Auth        |
-| ------ | ----------------- | ------------------------- | ----------- |
-| `GET`  | `/api/portfolio`  | Get public portfolio data | Public      |
-| `POST` | `/api/contact`    | Submit contact form       | Public      |
-| `POST` | `/api/visitors`   | Track visitor             | Public      |
-| `POST` | `/api/auth/login` | Admin login               | Public      |
-| `*`    | `/api/auth/2fa/*` | Set up two-step sign-in   | JWT         |
-| `GET`  | `/api/admin/*`    | Protected admin routes    | JWT/API Key |
+| Method | Endpoint              | Description               | Auth        |
+| ------ | --------------------- | ------------------------- | ----------- |
+| `GET`  | `/api/portfolio`      | Get public portfolio data | Public      |
+| `PUT`  | `/api/portfolio/uses` | Replace the /uses page    | JWT         |
+| `POST` | `/api/contact`        | Submit contact form       | Public      |
+| `POST` | `/api/visitors`       | Track visitor             | Public      |
+| `POST` | `/api/auth/login`     | Admin login               | Public      |
+| `*`    | `/api/auth/2fa/*`     | Set up two-step sign-in   | JWT         |
+| `GET`  | `/api/admin/*`        | Protected admin routes    | JWT/API Key |
 
 ## 🤝 Contributing
 

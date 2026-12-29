@@ -98,6 +98,35 @@ model TechStackItem {
 }
 
 // ---------------------------------------------------------
+// The /uses page: one record, saved as a whole (see src/lib/usesPage.ts)
+// ---------------------------------------------------------
+
+type UsesSpec {
+  label String // e.g., "OS"
+  value String // e.g., "Ubuntu"
+}
+
+type UsesItem {
+  name        String // e.g., "VS Code"
+  description String?
+}
+
+type UsesGroup {
+  title String // e.g., "Hardware"
+  path  String? // Decorative, e.g., "/dev"
+  items UsesItem[]
+}
+
+model UsesPage {
+  id        String      @id @map("_id") @db.ObjectId
+  intro     String?
+  specs     UsesSpec[] // The "neofetch" box
+  groups    UsesGroup[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+// ---------------------------------------------------------
 // Enums (Consolidated)
 // ---------------------------------------------------------
 
