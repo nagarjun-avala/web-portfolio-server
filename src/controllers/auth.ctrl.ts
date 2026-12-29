@@ -4,11 +4,15 @@ import jwt from "jsonwebtoken";
 import { db as prisma } from "@/lib/db";
 import { getJwtSecret } from "@/utils/jwtSecret";
 import { sendServerError } from "@/utils/serverError";
+import { checkSecondStep, SECOND_STEP_MESSAGES } from "@/lib/twoFactor";
 
 const SESSION_MS = 24 * 60 * 60 * 1000; // 1 day
 
 /** Signs a session token and sets it as the httpOnly login cookie. */
-function setSessionCookie(res: Response, admin: { id: string; email: string }) {
+export function setSessionCookie(
+  res: Response,
+  admin: { id: string; email: string },
+) {
   const token = jwt.sign({ id: admin.id, email: admin.email }, getJwtSecret(), {
     expiresIn: "1d",
   });
@@ -21,7 +25,7 @@ function setSessionCookie(res: Response, admin: { id: string; email: string }) {
 }
 
 export const login = async (req: Request, res: Response) => {
-  const { email, password } = req.body;
+  const { email, password, code } = req.body;
 
   try {
     const admin = await prisma.admin.findUnique({ where: { email } });
@@ -30,6 +34,19 @@ export const login = async (req: Request, res: Response) => {
     const isMatch = await bcrypt.compare(password, admin.password);
     if (!isMatch)
       return res.status(401).json({ message: "Invalid credentials" });
+
+    if (admin.twoFactorEnabledAt) {
+      // The password was right, so ask for the code. Not an error: it must not
+      // use up a sign-in attempt. No cookie is set until the code is checked.
+      if (!code?.trim()) return res.json({ twoFactorRequired: true });
+
+      const result = await checkSecondStep(admin, code);
+      if (result !== "ok") {
+        return res
+          .status(result === "locked" ? 429 : 401)
+          .json({ message: SECOND_STEP_MESSAGES[result] });
+      }
+    }
 
     setSessionCookie(res, admin);
 
@@ -58,8 +75,9 @@ export const getMe = async (req: Request, res: Response) => {
     });
     if (!admin) return res.status(404).json({ message: "Admin not found" });
 
-    const { password: _password, ...adminData } = admin;
-    res.json(adminData);
+    // Named fields only, so the password hash and two-step secrets stay here.
+    const { id, name, email, createdAt, updatedAt } = admin;
+    res.json({ id, name, email, createdAt, updatedAt });
   } catch (_error) {
     res.status(500).json({ message: "Server error" });
   }
