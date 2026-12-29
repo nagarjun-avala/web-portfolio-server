@@ -8,6 +8,8 @@ import { z } from "zod";
 import { isAdminRequest } from "@/utils/requestAuth";
 import { isPublicItem, publicItems } from "@/utils/publicContent";
 import { pickWritable } from "@/utils/modelFields";
+import { USES_PAGE_ID, getUsesPage, saveUsesPage } from "@/lib/usesPage";
+import { usesPageContent, type UsesPageContent } from "@/utils/schemas";
 
 const emailSchema = z.string().trim().email();
 
@@ -43,23 +45,31 @@ const PortfolioController = {
     try {
       // Parallel fetch for performance using Prisma
       // Note: We include relations for the Profile
-      const [profile, projects, experience, education, certifications, blogs] =
-        await Promise.all([
-          db.profile.findFirst({
-            include: {
-              hero: true,
-              about: true,
-              techStack: {
-                orderBy: { order: "asc" },
-              },
+      const [
+        profile,
+        projects,
+        experience,
+        education,
+        certifications,
+        blogs,
+        uses,
+      ] = await Promise.all([
+        db.profile.findFirst({
+          include: {
+            hero: true,
+            about: true,
+            techStack: {
+              orderBy: { order: "asc" },
             },
-          }),
-          db.project.findMany({ orderBy: { order: "asc" }, take: 200 }),
-          db.experience.findMany({ orderBy: { order: "asc" }, take: 100 }),
-          db.education.findMany({ orderBy: { order: "asc" }, take: 100 }),
-          db.certification.findMany({ orderBy: { order: "asc" }, take: 200 }),
-          db.blog.findMany({ orderBy: { order: "asc" }, take: 200 }),
-        ]);
+          },
+        }),
+        db.project.findMany({ orderBy: { order: "asc" }, take: 200 }),
+        db.experience.findMany({ orderBy: { order: "asc" }, take: 100 }),
+        db.education.findMany({ orderBy: { order: "asc" }, take: 100 }),
+        db.certification.findMany({ orderBy: { order: "asc" }, take: 200 }),
+        db.blog.findMany({ orderBy: { order: "asc" }, take: 200 }),
+        getUsesPage(),
+      ]);
 
       if (!profile) {
         return res
@@ -76,6 +86,7 @@ const PortfolioController = {
         education: all ? education : publicItems(education),
         certifications: all ? certifications : publicItems(certifications),
         blogs: all ? blogs : publicItems(blogs),
+        uses,
       };
 
       res.json({ success: true, data: responseData });
@@ -295,6 +306,7 @@ const PortfolioController = {
         db.education.deleteMany(),
         db.certification.deleteMany(),
         db.blog.deleteMany(),
+        db.usesPage.deleteMany(),
         db.message.deleteMany(),
       ]);
 
@@ -304,6 +316,16 @@ const PortfolioController = {
       });
     } catch (error) {
       sendServerError(res, error, "Delete portfolio error");
+    }
+  },
+
+  /** PUT /api/portfolio/uses — replaces the whole /uses page. */
+  updateUses: async (req: Request, res: Response) => {
+    try {
+      const uses = await saveUsesPage(req.body);
+      res.json({ success: true, message: "Uses page updated", data: uses });
+    } catch (error) {
+      sendServerError(res, error, "Update uses page error");
     }
   },
 
@@ -468,8 +490,8 @@ const PortfolioController = {
    * Only fields the database knows are kept, so extra keys in a backup file
    * (such as the admin's own `meta`) can't make the restore fail halfway. The
    * delete and re-create run in one transaction: if anything fails, nothing
-   * changes. Messages and SEO settings are only replaced when the backup
-   * contains them.
+   * changes. Messages, SEO settings and the /uses page are only replaced when
+   * the backup contains them.
    */
   restorePortfolio: async (req: Request, res: Response) => {
     try {
@@ -505,6 +527,17 @@ const PortfolioController = {
         data.seoSettings && typeof data.seoSettings === "object"
           ? pickWritable("SeoSettings", data.seoSettings)
           : null;
+      let uses: UsesPageContent | null = null;
+      if (data.uses) {
+        const parsed = usesPageContent.safeParse(data.uses);
+        if (!parsed.success) {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid backup data: uses page: ${parsed.error.issues[0].message}`,
+          });
+        }
+        uses = parsed.data;
+      }
 
       await db.$transaction(
         async (tx) => {
@@ -572,6 +605,11 @@ const PortfolioController = {
             await tx.seoSettings.create({
               data: seoSettings as Prisma.SeoSettingsCreateInput,
             });
+          }
+
+          if (uses) {
+            await tx.usesPage.deleteMany();
+            await tx.usesPage.create({ data: { id: USES_PAGE_ID, ...uses } });
           }
         },
         { maxWait: 10_000, timeout: 60_000 },

@@ -24,3 +24,19 @@ export const validate =
       next(error);
     }
   };
+
+/**
+ * Checks the body and replaces it with the parsed result, so unknown keys are
+ * dropped and text is trimmed. The first problem becomes the message.
+ */
+export const validateBody =
+  (schema: ZodTypeAny) => (req: Request, res: Response, next: NextFunction) => {
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res
+        .status(400)
+        .json({ success: false, message: parsed.error.issues[0].message });
+    }
+    req.body = parsed.data;
+    next();
+  };
