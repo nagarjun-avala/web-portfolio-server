@@ -131,6 +131,40 @@ describe("Security hardening", () => {
     });
   });
 
+  describe("rate limits", () => {
+    // Its own client IP (the app trusts one proxy hop), so these requests
+    // don't use up the budget of the other tests.
+    const IP = "203.0.113.7";
+    const login = (password: string) =>
+      request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", IP)
+        .send({ email: "a@test.co", password });
+
+    it("doesn't count successful sign-ins", async () => {
+      for (let i = 0; i < 12; i++) {
+        const res = await login("old-password-1");
+        expect(res.status).toBe(200);
+      }
+    });
+
+    it("keeps contact messages from using up sign-in attempts", async () => {
+      for (let i = 0; i < 6; i++) {
+        await request(app)
+          .post("/api/contact")
+          .set("X-Forwarded-For", IP)
+          .send({ name: "x" });
+      }
+      const blocked = await request(app)
+        .post("/api/contact")
+        .set("X-Forwarded-For", IP)
+        .send({});
+      expect(blocked.status).toBe(429);
+      const res = await login("wrong-password");
+      expect(res.status).toBe(401);
+    });
+  });
+
   it("rejects an invalid contact email on profile update", async () => {
     process.env.JWT_SECRET ??= "test-secret";
     const token = tokenFor();
