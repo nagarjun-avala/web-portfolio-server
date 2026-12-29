@@ -58,6 +58,6 @@ export const ENV = env.data;
 if (ENV.JWT_SECRET.length < 32) {
   // eslint-disable-next-line no-console
   console.warn(
-    "⚠️ JWT_SECRET is shorter than 32 characters. Replace it with a long random value, e.g. `openssl rand -base64 48`.",
+    "⚠️ JWT_SECRET is shorter than 32 characters. Replace it with a long random value, e.g. `openssl rand -base64 48`. If two-step sign-in is on, have a recovery code ready first (docs/TWO_STEP_SIGN_IN.md).",
   );
 }

@@ -4,7 +4,26 @@ export const loginSchema = z.object({
   body: z.object({
     email: z.string().email("Invalid email format"),
     password: z.string().min(6, "Password must be at least 6 characters"),
+    // Authenticator or recovery code, when two-step sign-in is on
+    code: z.string().max(64, "That code is too long").optional(),
   }),
+});
+
+const currentPassword = z.string().min(1, "Enter your password");
+const code = z
+  .string()
+  .trim()
+  .min(1, "Enter the code")
+  .max(64, "That code is too long");
+
+export const twoFactorSetupSchema = z.object({
+  body: z.object({ password: currentPassword }),
+});
+
+export const twoFactorEnableSchema = z.object({ body: z.object({ code }) });
+
+export const twoFactorConfirmSchema = z.object({
+  body: z.object({ password: currentPassword, code }),
 });
 
 export const changePasswordSchema = z.object({

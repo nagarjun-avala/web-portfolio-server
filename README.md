@@ -132,6 +132,10 @@ One-time setup:
 
 A scheduled workflow takes an encrypted backup of the whole database every week and keeps it for 90 days. It needs two repository secrets, `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`. Setup and restore steps are in [docs/BACKUPS.md](docs/BACKUPS.md).
 
+## 🔐 Two-step sign-in
+
+The admin can require a code from an authenticator app at sign-in. How it works, and what to do if you lose your phone, is in [docs/TWO_STEP_SIGN_IN.md](docs/TWO_STEP_SIGN_IN.md).
+
 ## 📖 API Endpoints Overview
 
 | Method | Endpoint          | Description               | Auth        |
@@ -140,6 +144,7 @@ A scheduled workflow takes an encrypted backup of the whole database every week 
 | `POST` | `/api/contact`    | Submit contact form       | Public      |
 | `POST` | `/api/visitors`   | Track visitor             | Public      |
 | `POST` | `/api/auth/login` | Admin login               | Public      |
+| `*`    | `/api/auth/2fa/*` | Set up two-step sign-in   | JWT         |
 | `GET`  | `/api/admin/*`    | Protected admin routes    | JWT/API Key |
 
 ## 🤝 Contributing
