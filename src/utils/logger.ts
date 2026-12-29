@@ -21,6 +21,8 @@ const THEME = (process.env.LOG_THEME as "dark" | "light") || "dark";
 const USE_EMOJI = process.env.LOG_EMOJI === "true";
 const SENSITIVE_FIELDS = [
   "password",
+  "currentpassword",
+  "newpassword",
   "token",
   "accesstoken",
   "refreshtoken",

@@ -21,9 +21,12 @@ const SLOW_REQUEST_MS = 500;
 const SKIP_PATHS = ["/health", "/api/health", "/favicon.ico"];
 const SENSITIVE_FIELDS = [
   "password",
+  "currentpassword",
+  "newpassword",
+  "code", // sign-in and recovery codes
   "token",
-  "accessToken",
-  "refreshToken",
+  "accesstoken",
+  "refreshtoken",
   "cvv",
   "secret",
 ];

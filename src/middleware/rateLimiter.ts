@@ -35,6 +35,11 @@ export const loginLimiter = limiter(10, TOO_MANY_ATTEMPTS, {
 // Password changes: guesses at the current password, counted separately.
 export const passwordLimiter = limiter(10, TOO_MANY_ATTEMPTS);
 
+// Turning two-step sign-in on or off: guesses at the password or code.
+export const twoFactorLimiter = limiter(10, TOO_MANY_ATTEMPTS, {
+  skipSuccessfulRequests: true,
+});
+
 // Contact form: spam protection, separate from sign-in.
 export const contactLimiter = limiter(
   5,

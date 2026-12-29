@@ -16,7 +16,8 @@ export function getRequestToken(req: Request): string | undefined {
 
 /**
  * The admin a token belongs to, or null if the token is invalid, expired,
- * belongs to a deleted admin, or was issued before the password last changed.
+ * belongs to a deleted admin, or was issued before the password last changed or
+ * two-step sign-in was turned on.
  */
 export async function verifyAdminToken(
   token: string | undefined,
@@ -30,14 +31,14 @@ export async function verifyAdminToken(
   }
   const admin = await db.admin.findUnique({
     where: { id: payload.id },
-    select: { passwordChangedAt: true },
+    select: { passwordChangedAt: true, twoFactorEnabledAt: true },
   });
   if (!admin) return null;
-  if (admin.passwordChangedAt && payload.iat !== undefined) {
+  for (const cutoff of [admin.passwordChangedAt, admin.twoFactorEnabledAt]) {
+    if (!cutoff || payload.iat === undefined) continue;
     // iat is in whole seconds; a token from the same second as the change
     // (the one issued by the change itself) is still accepted.
-    const changedAt = Math.floor(admin.passwordChangedAt.getTime() / 1000);
-    if (payload.iat < changedAt) return null;
+    if (payload.iat < Math.floor(cutoff.getTime() / 1000)) return null;
   }
   return payload;
 }
