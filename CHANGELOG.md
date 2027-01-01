@@ -17,6 +17,11 @@ Every pull request that changes how the app behaves raises the version and adds 
 
 If `development` already has a version that is not on `main` yet, add to that entry instead, and raise the number only if your change needs a bigger step.
 
+## 1.1.0 (2027-01-01)
+
+- Visits now store the visitor's country as a two-letter code, when the site sends one. Visits recorded before this have no country.
+- `GET /api/visitors/stats` also returns `countryBreakdown`: visits from people in the last 30 days, by country.
+
 ## 1.0.0 (2026-12-29)
 
 The first numbered release. It has the same features as the API that was already live. Everything below shipped as 0.1.0, so it is listed by release date.

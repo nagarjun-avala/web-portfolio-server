@@ -7,7 +7,7 @@ The dedicated backend API for the Dynamic Portfolio, built with Node.js, Express
 - **RESTful API Architecture**: Structured endpoints for portfolio data, blog posts, and admin operations.
 - **Database Management**: MongoDB integration using Prisma ORM.
 - **Secure Authentication**: JWT-based auth for admin dashboard and API key protection.
-- **Visitor Analytics**: IP-based tracking, geographic insights, and visit counting.
+- **Visitor Analytics**: page views by day, device, browser and country, with masked IP addresses.
 - **Email Integration**: Contact form processing via Resend.
 - **Input Validation**: Robust data validation and error handling.
 - **TypeScript**: Fully typed codebase for reliability and maintainability.
