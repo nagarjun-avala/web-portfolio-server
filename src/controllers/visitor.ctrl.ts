@@ -12,6 +12,13 @@ function anonymizeIP(ip?: string): string {
   return ip.replace(/\d+\.\d+$/, "xxx.xxx"); // IPv4
 }
 
+/** Two-letter country code, or null. "XX" is how lookups say "unknown". */
+export function countryCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(code) && code !== "XX" ? code : null;
+}
+
 const BOT_REGEX =
   /bot|crawl|spider|slurp|postman|curl|wget|axios|node-fetch|python|headless|puppeteer/i;
 
@@ -49,6 +56,7 @@ export const logVisit = async (req: Request, res: Response): Promise<void> => {
       device: ua.device.type || "desktop",
       page,
       referrer,
+      country: countryCode(req.body?.country),
       isBot: bot,
     },
   });
@@ -137,7 +145,7 @@ export const getStats = async (req: Request, res: Response): Promise<void> => {
     // Last 30 days logs for trend chart (fetch all, aggregate in-memory)
     db.visitorLog.findMany({
       where: { createdAt: { gte: thirtyDaysAgo }, isBot: false },
-      select: { createdAt: true },
+      select: { createdAt: true, country: true },
       orderBy: { createdAt: "asc" },
     }),
   ]);
@@ -153,6 +161,16 @@ export const getStats = async (req: Request, res: Response): Promise<void> => {
     const key = log.createdAt.toISOString().slice(0, 10);
     if (key in dailyCounts) dailyCounts[key]++;
   }
+
+  // Same visits as dailyVisits, by country. null: not known (older visits).
+  const byCountry = new Map<string | null, number>();
+  for (const { createdAt, country } of recentLogs) {
+    if (!(createdAt.toISOString().slice(0, 10) in dailyCounts)) continue;
+    byCountry.set(country ?? null, (byCountry.get(country ?? null) ?? 0) + 1);
+  }
+  const countryBreakdown = [...byCountry]
+    .map(([country, count]) => ({ country, count }))
+    .sort((a, b) => b.count - a.count);
 
   const dailyVisits = Object.entries(dailyCounts).map(([date, count]) => ({
     date,
@@ -174,6 +192,7 @@ export const getStats = async (req: Request, res: Response): Promise<void> => {
         count: b._count.browser,
       })),
       dailyVisits,
+      countryBreakdown,
     },
   });
 };
