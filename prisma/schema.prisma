@@ -49,7 +49,8 @@ model Hero {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   badge       String? // e.g., "Open to Work & Collaborations"
   roles       String[] // MongoDB supports native arrays
-  titlePrefix String?
+  headline    String? // Words between *stars* are shown in the accent colour
+  titlePrefix String? // Used by the site before 2.0.0
   titleSuffix String?
   description String?
 
@@ -124,6 +125,28 @@ model UsesPage {
   groups    UsesGroup[]
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
+}
+
+// ---------------------------------------------------------
+// The project map on the home page: one record (see src/lib/homeMap.ts)
+// ---------------------------------------------------------
+
+type MapBox {
+  name String // e.g., "Tenant web app"
+  tech String? // e.g., "Next.js"
+}
+
+model HomeMap {
+  id         String   @id @map("_id") @db.ObjectId
+  project    String? // Name in the caption, e.g., "Home Ledger"
+  link       String? // Where that name leads, e.g., "/projects/home-ledger"
+  about      String? // Rest of the caption, e.g., "a rental platform"
+  apps       MapBox[] // Top boxes; of three or four, the first two sit behind
+  core       String? // Middle box, e.g., "Express API"
+  coreDetail String?
+  services   MapBox[] // Bottom boxes
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 // ---------------------------------------------------------
@@ -613,6 +636,7 @@ model Message {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   name      String
   email     String
+  subject   String? // Empty on messages sent before 1.2.0
   message   String
   isRead    Boolean  @default(false) @map("read")
   createdAt DateTime @default(now())

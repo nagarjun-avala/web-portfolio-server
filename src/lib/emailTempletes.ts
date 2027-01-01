@@ -7,7 +7,7 @@ interface UserAcknowledgeProps {
 
 export const UserAcknowledge = ({
   name,
-  designation = "Digital Designer & Developer",
+  designation = "Full-Stack Web Developer",
 }: UserAcknowledgeProps): string => {
   return `<!DOCTYPE html>
 <html lang="en">

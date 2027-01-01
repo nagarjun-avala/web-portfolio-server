@@ -4,7 +4,7 @@ import portfolioCtrl from "@/controllers/portfolio.ctrl";
 import asyncHandler from "@/utils/asyncHandler";
 import { verifyToken } from "@/middleware/auth";
 import { validateBody } from "@/middleware/validate";
-import { usesPageContent } from "@/utils/schemas";
+import { homeMapContent, usesPageContent } from "@/utils/schemas";
 const router = Router();
 
 import {
@@ -62,6 +62,15 @@ router.put(
   validateBody(usesPageContent),
   invalidatePortfolioCache,
   portfolioCtrl.updateUses,
+);
+
+// PUT /api/portfolio/home-map (Replace the home page's project map)
+router.put(
+  "/home-map",
+  verifyToken,
+  validateBody(homeMapContent),
+  invalidatePortfolioCache,
+  portfolioCtrl.updateHomeMap,
 );
 
 // POST /api/portfolio/item/:section (Create Item)
