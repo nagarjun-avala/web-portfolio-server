@@ -85,6 +85,13 @@ export const contactSchema = z.object({
     .trim()
     .max(254, "Email is too long")
     .email("Invalid email format"),
+  // Optional: sites older than 2.0.0 don't send one.
+  subject: z
+    .string()
+    .trim()
+    .max(150, "Subject is too long")
+    .regex(/^[^\r\n]*$/, "Subject must be a single line")
+    .optional(),
   message: z
     .string()
     .trim()
@@ -150,3 +157,38 @@ export const usesPageContent = z.object(
 );
 
 export type UsesPageContent = z.infer<typeof usesPageContent>;
+
+const mapBoxes = (what: string, max: number) =>
+  z
+    .array(
+      z.object({
+        name: requiredText(`${what}'s name`, 24),
+        tech: optionalText(`${what}'s technology`, 20),
+      }),
+      { error: "Boxes must be a list" },
+    )
+    .max(max, `Use at most ${max} boxes in this row`)
+    .default([]);
+
+/**
+ * The project map on the home page. The limits keep the drawing readable on a
+ * phone. Anything not listed here is dropped.
+ */
+export const homeMapContent = z.object(
+  {
+    project: optionalText("The project's name", 60),
+    // Becomes a link on the site: a page of the site, or an https address.
+    link: optionalText("The link", 300).refine(
+      (v) => !v || /^(\/(?!\/)|https?:\/\/)\S*$/.test(v),
+      "The link must start with / or https://",
+    ),
+    about: optionalText("The description", 120),
+    apps: mapBoxes("An app", 4),
+    core: optionalText("The middle box's name", 32),
+    coreDetail: optionalText("The middle box's details", 76),
+    services: mapBoxes("A service", 3),
+  },
+  { error: "Invalid home page map" },
+);
+
+export type HomeMapContent = z.infer<typeof homeMapContent>;

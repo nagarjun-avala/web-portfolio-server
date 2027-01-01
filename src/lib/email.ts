@@ -23,6 +23,7 @@ const getResendClient = () => {
 interface SendContactEmailParams {
   name: string;
   email: string;
+  subject?: string;
   message: string;
   ip?: string;
 }
@@ -34,6 +35,7 @@ interface SendContactEmailParams {
 export async function sendContactEmail({
   name,
   email,
+  subject = "",
   message,
   ip = "",
 }: SendContactEmailParams): Promise<void> {
@@ -54,8 +56,10 @@ export async function sendContactEmail({
       from: "Admin <website@resend.dev>", // TODO: Update with your verified domain in production
       to:
         process.env.CONTACT_NOTIFY_EMAIL || "nagarjun.avala.official@gmail.com",
-      subject: `New Contact Form Message from ${name}`,
-      html: AdminAcknowledge({ name, message, email, ip }),
+      subject: subject
+        ? `${subject} (from ${name})`
+        : `New Contact Form Message from ${name}`,
+      html: AdminAcknowledge({ name, subject, message, email, ip }),
     });
 
     // Send acknowledgment email to the user who filled the form

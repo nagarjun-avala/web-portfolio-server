@@ -7,12 +7,14 @@ import {
   disconnectDB,
   ensureVisitorLogRetention,
 } from "@/lib/db.js";
+import { importFirstHomeMap } from "@/lib/homeMap";
 import { importOriginalUsesPage } from "@/lib/usesPage";
 
 async function main() {
   await connectDB();
   void ensureVisitorLogRetention();
   await importOriginalUsesPage();
+  await importFirstHomeMap();
 
   const PORT = parseInt(process.env.PORT || "8080", 10);
   const app = createServer();

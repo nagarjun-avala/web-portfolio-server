@@ -20,6 +20,7 @@ const ContactController = {
       const {
         name,
         email,
+        subject,
         message,
         "cf-turnstile-response": turnstileToken,
       } = parsed.data;
@@ -70,13 +71,14 @@ const ContactController = {
         data: {
           name,
           email,
+          subject: subject || null,
           message,
         },
       });
 
       // Attempt to send email, but don't fail the request if it fails
       try {
-        await sendContactEmail({ name, email, message });
+        await sendContactEmail({ name, email, subject, message });
       } catch (emailError) {
         logger.warn("Failed to send contact email", {
           error: (emailError as Error).message,

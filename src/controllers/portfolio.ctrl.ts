@@ -8,8 +8,14 @@ import { z } from "zod";
 import { isAdminRequest } from "@/utils/requestAuth";
 import { isPublicItem, publicItems } from "@/utils/publicContent";
 import { pickWritable } from "@/utils/modelFields";
+import { HOME_MAP_ID, getHomeMap, saveHomeMap } from "@/lib/homeMap";
 import { USES_PAGE_ID, getUsesPage, saveUsesPage } from "@/lib/usesPage";
-import { usesPageContent, type UsesPageContent } from "@/utils/schemas";
+import {
+  homeMapContent,
+  usesPageContent,
+  type HomeMapContent,
+  type UsesPageContent,
+} from "@/utils/schemas";
 
 const emailSchema = z.string().trim().email();
 
@@ -53,6 +59,7 @@ const PortfolioController = {
         certifications,
         blogs,
         uses,
+        homeMap,
       ] = await Promise.all([
         db.profile.findFirst({
           include: {
@@ -69,6 +76,7 @@ const PortfolioController = {
         db.certification.findMany({ orderBy: { order: "asc" }, take: 200 }),
         db.blog.findMany({ orderBy: { order: "asc" }, take: 200 }),
         getUsesPage(),
+        getHomeMap(),
       ]);
 
       if (!profile) {
@@ -87,6 +95,7 @@ const PortfolioController = {
         certifications: all ? certifications : publicItems(certifications),
         blogs: all ? blogs : publicItems(blogs),
         uses,
+        homeMap,
       };
 
       res.json({ success: true, data: responseData });
@@ -307,6 +316,7 @@ const PortfolioController = {
         db.certification.deleteMany(),
         db.blog.deleteMany(),
         db.usesPage.deleteMany(),
+        db.homeMap.deleteMany(),
         db.message.deleteMany(),
       ]);
 
@@ -326,6 +336,20 @@ const PortfolioController = {
       res.json({ success: true, message: "Uses page updated", data: uses });
     } catch (error) {
       sendServerError(res, error, "Update uses page error");
+    }
+  },
+
+  /** PUT /api/portfolio/home-map — replaces the home page's project map. */
+  updateHomeMap: async (req: Request, res: Response) => {
+    try {
+      const homeMap = await saveHomeMap(req.body);
+      res.json({
+        success: true,
+        message: "Home page map updated",
+        data: homeMap,
+      });
+    } catch (error) {
+      sendServerError(res, error, "Update home page map error");
     }
   },
 
@@ -490,8 +514,8 @@ const PortfolioController = {
    * Only fields the database knows are kept, so extra keys in a backup file
    * (such as the admin's own `meta`) can't make the restore fail halfway. The
    * delete and re-create run in one transaction: if anything fails, nothing
-   * changes. Messages, SEO settings and the /uses page are only replaced when
-   * the backup contains them.
+   * changes. Messages, SEO settings, the /uses page and the home page map are
+   * only replaced when the backup contains them.
    */
   restorePortfolio: async (req: Request, res: Response) => {
     try {
@@ -537,6 +561,17 @@ const PortfolioController = {
           });
         }
         uses = parsed.data;
+      }
+      let homeMap: HomeMapContent | null = null;
+      if (data.homeMap) {
+        const parsed = homeMapContent.safeParse(data.homeMap);
+        if (!parsed.success) {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid backup data: home page map: ${parsed.error.issues[0].message}`,
+          });
+        }
+        homeMap = parsed.data;
       }
 
       await db.$transaction(
@@ -610,6 +645,11 @@ const PortfolioController = {
           if (uses) {
             await tx.usesPage.deleteMany();
             await tx.usesPage.create({ data: { id: USES_PAGE_ID, ...uses } });
+          }
+
+          if (homeMap) {
+            await tx.homeMap.deleteMany();
+            await tx.homeMap.create({ data: { id: HOME_MAP_ID, ...homeMap } });
           }
         },
         { maxWait: 10_000, timeout: 60_000 },
