@@ -17,6 +17,14 @@ Every pull request that changes how the app behaves raises the version and adds 
 
 If `development` already has a version that is not on `main` yet, add to that entry instead, and raise the number only if your change needs a bigger step.
 
+## 1.2.0 (2027-01-01)
+
+- The project map on the site's home page is now stored in the database and sent as `homeMap` with the portfolio. `PUT /api/portfolio/home-map` replaces it: up to four apps, a middle box and up to three services. Backups include it.
+- On the first start, if the Home Ledger project exists and no map was ever saved, its map is saved as the starting point.
+- The home page intro has a `headline`. Words between _stars_ are shown in the accent colour.
+- The contact form accepts an optional subject. It is stored with the message, can be searched, and is used in the notification email.
+- The confirmation email to visitors now says "Full-Stack Web Developer".
+
 ## 1.1.0 (2027-01-01)
 
 - Visits now store the visitor's country as a two-letter code, when the site sends one. Visits recorded before this have no country.
