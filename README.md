@@ -73,11 +73,9 @@ server/
     ```
 
 3.  **Database Setup**:
-    Generate the Prisma client:
+    Nothing to run by hand. `npm run dev` and `npm run build` generate the Prisma client, and `npm start` also runs `prisma db push`, which creates missing collections and indexes. In development, run `npm run db:push` yourself when you want that.
 
-    ```bash
-    npx prisma generate
-    ```
+    `db push` never changes documents, but it removes indexes that are not in `prisma/schema.prisma`, so add indexes there and not in Atlas.
 
     (Optional) Seed the database with initial data:
 
