@@ -775,6 +775,7 @@ model VisitorLog {
   device    String? // "desktop" | "mobile" | "tablet"
   page      String   @default("/") // Page visited
   referrer  String? // HTTP Referer header
+  country   String? // ISO 3166-1 alpha-2, e.g. "IN"; empty on visits before 1.1.0
   isBot     Boolean  @default(false)
   createdAt DateTime @default(now())
 

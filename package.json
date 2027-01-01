@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "type": "module",
   "license": "ISC",
@@ -12,8 +12,12 @@
   "author": "Nagarjun Avala",
   "main": "dist/src/index.js",
   "scripts": {
+    "db:push": "prisma db push --skip-generate",
+    "prebuild": "prisma generate",
     "build": "tsc && tsc-alias -p tsconfig.json --resolve-full-paths",
+    "prestart": "npm run db:push || echo \"Could not update the database indexes; starting without them\"",
     "start": "node dist/src/index.js",
+    "predev": "prisma generate",
     "dev": "tsx watch src/index.ts",
     "seed": "tsx prisma/seed.ts",
     "test": "NODE_OPTIONS='--experimental-vm-modules' jest",

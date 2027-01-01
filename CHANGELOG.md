@@ -17,6 +17,13 @@ Every pull request that changes how the app behaves raises the version and adds 
 
 If `development` already has a version that is not on `main` yet, add to that entry instead, and raise the number only if your change needs a bigger step.
 
+## 1.1.0 (2027-01-01)
+
+- Visits now store the visitor's country as a two-letter code, when the site sends one. Visits recorded before this have no country.
+- `GET /api/visitors/stats` also returns `countryBreakdown`: visits from people in the last 30 days, by country.
+- The Prisma client is generated on every build, and the database's collections and indexes are brought in line with the schema on every start (`prisma db push`). Documents are not changed. If that fails, the reason is logged and the API starts anyway.
+- Because of this, the 180-day limit on visitor logs also takes effect on databases that were missing the index it needs. Set `VISITOR_LOG_RETENTION_DAYS=0` before deploying to keep every visit.
+
 ## 1.0.0 (2026-12-29)
 
 The first numbered release. It has the same features as the API that was already live. Everything below shipped as 0.1.0, so it is listed by release date.
