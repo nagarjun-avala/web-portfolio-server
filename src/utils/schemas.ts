@@ -158,12 +158,12 @@ export const usesPageContent = z.object(
 
 export type UsesPageContent = z.infer<typeof usesPageContent>;
 
-const mapBoxes = (what: string, max: number) =>
+const mapBoxes = (what: string, max: number, name: number, tech: number) =>
   z
     .array(
       z.object({
-        name: requiredText(`${what}'s name`, 24),
-        tech: optionalText(`${what}'s technology`, 20),
+        name: requiredText(`${what}'s name`, name),
+        tech: optionalText(`${what}'s technology`, tech),
       }),
       { error: "Boxes must be a list" },
     )
@@ -183,10 +183,10 @@ export const homeMapContent = z.object(
       "The link must start with / or https://",
     ),
     about: optionalText("The description", 120),
-    apps: mapBoxes("An app", 4),
+    apps: mapBoxes("An app", 4, 20, 18),
     core: optionalText("The middle box's name", 32),
     coreDetail: optionalText("The middle box's details", 76),
-    services: mapBoxes("A service", 3),
+    services: mapBoxes("A service", 3, 16, 14),
   },
   { error: "Invalid home page map" },
 );

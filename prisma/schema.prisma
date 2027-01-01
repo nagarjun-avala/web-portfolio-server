@@ -49,7 +49,8 @@ model Hero {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   badge       String? // e.g., "Open to Work & Collaborations"
   roles       String[] // MongoDB supports native arrays
-  titlePrefix String?
+  headline    String? // Words between *stars* are shown in the accent colour
+  titlePrefix String? // Used by the site before 2.0.0
   titleSuffix String?
   description String?
 

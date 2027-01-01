@@ -21,6 +21,7 @@ If `development` already has a version that is not on `main` yet, add to that en
 
 - The project map on the site's home page is now stored in the database and sent as `homeMap` with the portfolio. `PUT /api/portfolio/home-map` replaces it: up to four apps, a middle box and up to three services. Backups include it.
 - On the first start, if the Home Ledger project exists and no map was ever saved, its map is saved as the starting point.
+- The home page intro has a `headline`. Words between _stars_ are shown in the accent colour.
 - The contact form accepts an optional subject. It is stored with the message, can be searched, and is used in the notification email.
 - The confirmation email to visitors now says "Full-Stack Web Developer".
 
